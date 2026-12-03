@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).with_name(".env"))
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 PYTHON_API_SHARED_SECRET = os.getenv("PYTHON_API_SHARED_SECRET", "").encode("utf-8")
 SHOW_API_DOCS = os.getenv("RENDER") != "true"
 DEPLOYED_COMMIT = os.getenv("RENDER_GIT_COMMIT", "")[:7] or "local"
