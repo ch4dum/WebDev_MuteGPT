@@ -1,7 +1,10 @@
+import hmac
+import logging
 import os
+from contextlib import asynccontextmanager
 from typing import Optional, List
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from datetime import datetime, timedelta
 from dotenv import load_dotenv
@@ -14,14 +17,49 @@ from flatlib import const
 # โหลดค่าจาก .env ในโฟลเดอร์เดียวกับไฟล์นี้ เพื่อให้รันจาก path ไหนก็ได้
 load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
-app = FastAPI(title="MuteGPT AI Brain")
+PYTHON_API_SHARED_SECRET = os.getenv("PYTHON_API_SHARED_SECRET", "").encode("utf-8")
+SHOW_API_DOCS = os.getenv("RENDER") != "true"
+logger = logging.getLogger(__name__)
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    if not PYTHON_API_SHARED_SECRET:
+        logger.warning("PYTHON_API_SHARED_SECRET is not configured. Requests will be rejected.")
+    yield
+
+
+app = FastAPI(
+    title="MuteGPT AI Brain",
+    lifespan=lifespan,
+    docs_url="/docs" if SHOW_API_DOCS else None,
+    redoc_url="/redoc" if SHOW_API_DOCS else None,
+    openapi_url="/openapi.json" if SHOW_API_DOCS else None,
+    swagger_ui_oauth2_redirect_url="/docs/oauth2-redirect" if SHOW_API_DOCS else None,
 )
+PUBLIC_GET_PATHS = {
+    "/health", app.docs_url, app.redoc_url, app.openapi_url, app.swagger_ui_oauth2_redirect_url
+}
+
+
+@app.middleware("http")
+async def require_gateway_secret(request: Request, call_next):
+    if not PYTHON_API_SHARED_SECRET:
+        return JSONResponse(status_code=503, content={"detail": "Service unavailable"})
+
+    if request.method == "GET" and request.url.path in PUBLIC_GET_PATHS:
+        return await call_next(request)
+
+    provided_secret = request.headers.get("X-Python-API-Secret", "").encode("utf-8")
+    if not hmac.compare_digest(provided_secret, PYTHON_API_SHARED_SECRET):
+        return JSONResponse(status_code=403, content={"detail": "Forbidden"})
+
+    return await call_next(request)
+
+
+@app.get("/health", include_in_schema=False)
+async def health_check():
+    return {"status": "ok"}
 
 # ตั้งค่า Gemini
 genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
