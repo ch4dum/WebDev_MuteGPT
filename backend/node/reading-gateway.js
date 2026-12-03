@@ -1,10 +1,10 @@
-const LIMITED_ENDPOINTS = {
-  "/api/v1/horoscope": "love",
-  "/api/v1/numerology": "numerology",
-  "/api/v1/lucky-color": "color",
-  "/api/v1/thai-astrology": "hora",
-  "/api/v1/tarot-reading": "tarot",
-};
+const READING_ENDPOINTS = [
+  "/api/v1/horoscope",
+  "/api/v1/numerology",
+  "/api/v1/lucky-color",
+  "/api/v1/thai-astrology",
+  "/api/v1/tarot-reading",
+];
 
 function getBearerToken(req) {
   const auth = req.headers.authorization || "";
@@ -80,27 +80,35 @@ function registerGatewayRoutes(app, {
     return parseContentRangeCount(res.headers.get("content-range"));
   }
 
-  async function insertUsageEvent(accessToken, userId, moduleName, pathname) {
-    const res = await fetch(`${supabaseUrl}/rest/v1/reading_usage_events`, {
+  async function reserveReading(accessToken, pathname) {
+    const res = await fetch(`${supabaseUrl}/rest/v1/rpc/reserve_reading_usage`, {
       method: "POST",
       headers: {
         apikey: supabaseAnonKey,
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/json",
-        Prefer: "return=minimal",
       },
       body: JSON.stringify({
-        user_id: userId,
-        module: moduleName,
-        endpoint: pathname,
+        p_endpoint: pathname,
+        p_daily_limit: dailyReadingLimit,
       }),
     });
-    if (!res.ok) throw new Error(`Usage insert failed: ${res.status}`);
+
+    if (!res.ok) throw new Error(`Reading reservation failed: ${res.status}`);
+    const rows = await res.json();
+    if (!Array.isArray(rows) || rows.length !== 1) {
+      throw new Error("Reading reservation returned an invalid response");
+    }
+
+    const reservation = rows[0];
+    if (typeof reservation?.allowed !== "boolean" || !Number.isInteger(reservation.used) || reservation.used < 0) {
+      throw new Error("Reading reservation returned an invalid result");
+    }
+    return reservation;
   }
 
   async function enforceReadingLimit(req, pathname) {
-    const moduleName = LIMITED_ENDPOINTS[pathname];
-    if (!moduleName || dailyReadingLimit <= 0) return { ok: true };
+    if (dailyReadingLimit <= 0) return { ok: true };
     if (!supabaseUrl || !supabaseAnonKey) return { ok: true };
 
     const accessToken = getBearerToken(req);
@@ -121,10 +129,9 @@ function registerGatewayRoutes(app, {
       };
     }
 
-    let used = 0;
     try {
-      used = await countUsageEvents(accessToken, user.id);
-      if (used >= dailyReadingLimit) {
+      const { allowed, used } = await reserveReading(accessToken, pathname);
+      if (!allowed) {
         return {
           ok: false,
           status: 429,
@@ -136,7 +143,6 @@ function registerGatewayRoutes(app, {
           },
         };
       }
-      await insertUsageEvent(accessToken, user.id, moduleName, pathname);
     } catch (error) {
       console.error("Reading usage limit error:", error);
       return {
@@ -144,7 +150,7 @@ function registerGatewayRoutes(app, {
         status: 500,
         payload: {
           status: "error",
-          detail: "Reading quota is not configured. Please run supabase/reading_usage_schema.sql in Supabase.",
+          detail: "Reading quota is temporarily unavailable. Please try again later.",
         },
       };
     }
@@ -249,7 +255,7 @@ function registerGatewayRoutes(app, {
     res.status(204).end();
   });
 
-  for (const pathname of Object.keys(LIMITED_ENDPOINTS)) {
+  for (const pathname of READING_ENDPOINTS) {
     app.post(pathname, proxyPost(pathname));
   }
 }
