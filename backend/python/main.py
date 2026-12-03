@@ -6,7 +6,7 @@ from typing import Optional, List
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from dotenv import load_dotenv
 import google.generativeai as genai
 import swisseph as swe
@@ -19,6 +19,7 @@ load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 PYTHON_API_SHARED_SECRET = os.getenv("PYTHON_API_SHARED_SECRET", "").encode("utf-8")
 SHOW_API_DOCS = os.getenv("RENDER") != "true"
+THAILAND_TIMEZONE = timezone(timedelta(hours=7))
 logger = logging.getLogger(__name__)
 
 
@@ -272,7 +273,7 @@ def parse_chart_datetime(date_str: str, time_str: str):
         return None
 
     # User inputs are stored as Thailand local time. Swiss Ephemeris expects UT.
-    return local_dt - timedelta(hours=7)
+    return local_dt.replace(tzinfo=THAILAND_TIMEZONE).astimezone(timezone.utc)
 
 def julian_day_ut(date_str: str, time_str: str):
     dt = parse_chart_datetime(date_str, time_str)
@@ -372,7 +373,7 @@ def get_natal_chart_context(req: ThaiAstrologyRequest):
 def get_current_transits(date_str: Optional[str] = None, time_str: Optional[str] = None, lat=None, lon=None, sidereal: bool = False):
     """คำนวณตำแหน่งดาวจรด้วย Swiss Ephemeris"""
     try:
-        now = datetime.now()
+        now = datetime.now(THAILAND_TIMEZONE)
         chart_date = date_str or now.strftime("%Y-%m-%d")
         chart_time = time_str or now.strftime("%H:%M")
         lat_value = parse_float(lat)
@@ -801,7 +802,7 @@ async def get_horoscope(req: ChatRequest):
             partner_context = f"- ข้อมูลอีกฝ่าย: วันเกิด {req.fan_birthdate}, ราศี {partner_zodiac}"
         
         # ข้อมูลวันเวลาปัจจุบัน
-        now = datetime.now()
+        now = datetime.now(THAILAND_TIMEZONE)
         current_date_str = now.strftime("%d %B %Y")
         
         # คำนวณตำแหน่งดาวจรทั่วไปสำหรับหมวดดูดวงหลัก
@@ -852,7 +853,7 @@ async def get_numerology(req: NumerologyRequest):
         if root_data is None:
             raise HTTPException(status_code=400, detail="Please provide at least one digit for numerology analysis.")
 
-        now = datetime.now()
+        now = datetime.now(THAILAND_TIMEZONE)
         current_date_str = now.strftime("%d %B %Y")
         steps_text = " -> ".join(str(step) for step in root_data["steps"])
 
@@ -905,7 +906,7 @@ async def get_lucky_color(req: ColorRequest):
         birthdate_text = req.birthdate or "ไม่ระบุ"
         zodiac = get_thai_zodiac(req.birthdate) if req.birthdate else "ไม่ระบุ"
 
-        now = datetime.now()
+        now = datetime.now(THAILAND_TIMEZONE)
         current_date_str = now.strftime("%d %B %Y")
 
         prompt_key = "COLOR_OVERVIEW" if req.mode == "COLOR_OVERVIEW" else "LUCKY_COLOR"
@@ -964,7 +965,7 @@ async def get_thai_astrology(req: ThaiAstrologyRequest):
         display_name = get_display_name(req.name, req.full_name, req.nickname)
         name_context = get_name_context(req.name, req.full_name, req.nickname)
         zodiac = get_thai_zodiac(req.birthdate)
-        now = datetime.now()
+        now = datetime.now(THAILAND_TIMEZONE)
         current_date_str = req.current_date or now.strftime("%Y-%m-%d")
         current_time_str = req.current_time or now.strftime("%H:%M")
         natal_chart_context = get_natal_chart_context(req)
