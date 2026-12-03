@@ -1,0 +1,3 @@
+html[data-auth-pending] body {
+    display: none !important;
+}

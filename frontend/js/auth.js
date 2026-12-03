@@ -25,7 +25,28 @@ async function fetchConfig() {
         console.error("Failed to load Config:", err);
     }
 }
-fetchConfig();
+const authConfigReady = fetchConfig();
+const protectedPageSession = document.documentElement.hasAttribute('data-auth-pending')
+    ? verifyProtectedPageSession()
+    : null;
+
+async function verifyProtectedPageSession() {
+    await authConfigReady;
+    try {
+        if (supabaseClient) {
+            const { data, error } = await supabaseClient.auth.getSession();
+            if (!error && data?.session?.user) {
+                document.documentElement.removeAttribute('data-auth-pending');
+                return data.session;
+            }
+        }
+    } catch (error) {
+        console.error('Unable to check the current session:', error);
+    }
+
+    window.location.replace('/');
+    return null;
+}
 
 /**
  * Handles Email/Password Authentication (Sign Up or Sign In).
@@ -182,6 +203,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (supabaseClient) {
             clearInterval(checkReady);
             supabaseClient.auth.onAuthStateChange((event, session) => {
+                if (event === 'SIGNED_OUT' && protectedPageSession) {
+                    document.documentElement.setAttribute('data-auth-pending', '');
+                    window.location.replace('/');
+                    return;
+                }
+
                 // เช็คสถานะเมื่อ Login สำเร็จ หรือโหลดหน้าเว็บมาเจอ Session
                 if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN') {
                     if (session && session.user) {
