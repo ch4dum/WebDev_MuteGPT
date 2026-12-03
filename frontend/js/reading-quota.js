@@ -9,6 +9,12 @@
 
   let quotaEl = null;
   let isRefreshing = false;
+  let slowReadings = 0;
+
+  const waitStatus = document.createElement("p");
+  waitStatus.setAttribute("role", "status");
+  waitStatus.className = "px-4 text-sm text-slate-300 md:px-6";
+  document.getElementById("typing-indicator")?.after(waitStatus);
 
   function getPath(input) {
     try {
@@ -127,13 +133,30 @@
   window.fetch = async function patchedFetch(input, init) {
     const path = getPath(input);
     const method = getMethod(input, init);
-    const response = await window.__muteGptOriginalFetch(input, init);
-
-    if (method === "POST" && LIMITED_POST_PATHS.has(path) && (response.ok || response.status === 429)) {
-      window.setTimeout(refreshReadingQuota, 300);
+    if (method !== "POST" || !LIMITED_POST_PATHS.has(path)) {
+      return window.__muteGptOriginalFetch(input, init);
     }
 
-    return response;
+    let isSlow = false;
+    const waitTimer = window.setTimeout(() => {
+      isSlow = true;
+      slowReadings += 1;
+      waitStatus.textContent = "กำลังปลุกเซิร์ฟเวอร์ อาจใช้เวลาสักครู่";
+    }, 5000);
+
+    try {
+      const response = await window.__muteGptOriginalFetch(input, init);
+      if (response.ok || response.status === 429) {
+        window.setTimeout(refreshReadingQuota, 300);
+      }
+      return response;
+    } finally {
+      window.clearTimeout(waitTimer);
+      if (isSlow) {
+        slowReadings -= 1;
+        if (slowReadings === 0) waitStatus.textContent = "";
+      }
+    }
   };
 
   window.MuteGPTQuota = { refresh: refreshReadingQuota };
