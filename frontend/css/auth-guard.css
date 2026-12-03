@@ -1,3 +1,4 @@
-html[data-auth-pending] body {
+html[data-auth-pending] body,
+#avatar-btn[hidden] {
     display: none !important;
 }

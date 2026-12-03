@@ -30,6 +30,16 @@ const protectedPageSession = document.documentElement.hasAttribute('data-auth-pe
     ? verifyProtectedPageSession()
     : null;
 
+protectedPageSession?.then((session) => {
+    if (!session) return;
+
+    const email = document.getElementById('popup-email');
+    if (email) email.textContent = session.user.email || '';
+
+    const avatar = document.getElementById('avatar-btn');
+    if (avatar) avatar.hidden = false;
+});
+
 async function verifyProtectedPageSession() {
     await authConfigReady;
     try {
