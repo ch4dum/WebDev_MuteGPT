@@ -1,160 +1,112 @@
-# MuteGPT - AI-Powered Personalized Horoscope Chatbot
+<div align="center">
+  <h1>MuteGPT</h1>
+  <p><strong>Personalized Thai astrology readings with Gemini.</strong><br>
+  A Web Development course project that brings five styles of fortune reading into one chat-based web app.</p>
+  <p>
+    <a href="https://nodejs.org/"><img alt="Node.js" src="https://img.shields.io/badge/Node.js-339933?style=flat&logo=nodedotjs&logoColor=white"></a>
+    <a href="https://fastapi.tiangolo.com/"><img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-009688?style=flat&logo=fastapi&logoColor=white"></a>
+    <a href="https://supabase.com/"><img alt="Supabase" src="https://img.shields.io/badge/Supabase-18694F?style=flat&logo=supabase&logoColor=white"></a>
+    <a href="https://ai.google.dev/"><img alt="Gemini" src="https://img.shields.io/badge/Gemini-3B60C4?style=flat&logo=googlegemini&logoColor=white"></a>
+    <a href="https://vercel.com/"><img alt="Vercel" src="https://img.shields.io/badge/Vercel-000000?style=flat&logo=vercel&logoColor=white"></a>
+    <a href="https://render.com/"><img alt="Render" src="https://img.shields.io/badge/Render-444053?style=flat&logo=render&logoColor=white"></a>
+    <a href="https://mute-gpt.vercel.app/"><img alt="Status: course project" src="https://img.shields.io/badge/Status-Course%20project-6A55A3?style=flat"></a>
+  </p>
+  <p><a href="https://mute-gpt.vercel.app/"><strong>Open the live demo</strong></a></p>
+</div>
 
-MuteGPT is a personalized horoscope web application that combines Gemini AI with Thai and international astrology concepts. The project is organized as a static frontend, a Node.js gateway, and a Python FastAPI astrology/AI service.
+## What it does
 
-## System Diagrams
+- **Five reading modes.** Choose a love reading, numerology, auspicious colors, Thai astrology, or tarot, then ask questions in Thai.
+- **Personalized context.** A Supabase profile supplies details such as a nickname and birth date. Thai astrology uses Swiss Ephemeris for planetary transits and birth-chart context when the required data is available.
+- **Interactive readings.** Choose and reveal tarot cards in the browser, ask follow-up questions, and revisit saved sessions in the reading pages.
+- **Daily quota.** The gateway checks the signed-in user's allowance in Supabase before forwarding a reading and displays how many readings remain.
+- **Readable replies.** Gemini responses are rendered as Markdown and sanitized before they are inserted into the chat.
 
-### Architecture Diagram
-<img width="251" height="373" alt="Image" src="https://github.com/user-attachments/assets/c435f27f-449b-4fef-bf67-abbd999641ca" />
+## How it works
 
-### Runtime Flowchart
-<img width="627" height="97" alt="Image" src="https://github.com/user-attachments/assets/c44e721d-fbd3-4802-aed4-d5cecb68baa1" />
-
-## Project Structure
-
-```text
-/WebDev_MuteGPT
-├── /backend
-│   ├── /node            # Gateway, Static Server & Auth Config (Port 3000)
-│   │   └── server.js
-│   └── /python          # AI Brain & Astrology Calculation (Port 8000)
-│       └── .env         # API Keys Storage    
-│       └── main.py
-├── /frontend            # Client-side files
-│   ├── /assets          # Images, Backgrounds, Icons
-│   ├── /css             # Stylesheets
-│   ├── /js              # Logic & Auth handling
-│   └── *.html           # Web Pages
-└── README.md
+```mermaid
+flowchart LR
+    Browser[Browser] -- page requests --> Static[Vercel static frontend]
+    Browser -- Google sign-in and profile --> Supabase[(Supabase)]
+    Browser -- reading requests --> Gateway[Node gateway on Vercel]
+    Gateway -- verify session and record quota --> Supabase
+    Gateway -- shared secret header --> FastAPI[FastAPI on Render]
+    FastAPI -- calculate charts and transits --> Swiss[Swiss Ephemeris]
+    FastAPI -- generate readings --> Gemini[Gemini]
 ```
 
-## Environment Variables
+Vercel serves `frontend/` and routes `/api` requests to `api/index.js`. The local Node server serves the same frontend and registers the same gateway routes. For a reading, the gateway checks the user's Supabase session and daily quota before sending the request to FastAPI with `X-Python-API-Secret`. The Python service handles the astrological calculations and the Gemini call. The deployed backend's [health endpoint](https://webdev-mutegpt.onrender.com/health) reports readiness and the short commit SHA.
 
-Create `backend/python/.env` and provide:
+## Stack
 
-```env
-GOOGLE_CLIENT_ID=your-google-client-id
-GOOGLE_CLIENT_SECRET=your-google-client-secret
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_ANON_KEY=your-supabase-anon-key
-GEMINI_API_KEY=your-gemini-api-key
-```
+| Layer | What |
+| --- | --- |
+| Frontend | HTML, CSS, vanilla JavaScript, Tailwind CSS, and Lucide |
+| Chat rendering | Marked and DOMPurify |
+| Gateway | Node.js and Express |
+| Reading service | Python 3.11, FastAPI, Pydantic, Swiss Ephemeris, and Flatlib |
+| AI | Gemini, with the model configurable through `GEMINI_MODEL` |
+| Auth and data | Supabase Auth and Postgres |
+| Deployment | Vercel for the frontend and gateway, Render for FastAPI |
 
-The Node gateway loads `backend/python/.env` by default. You may also create `backend/node/.env` if you want Node-specific overrides such as `PORT` or `PYTHON_API_URL`.
+## Quickstart
 
-## Quick Start
-
-### 1. Run the Python Backend
+Use Python 3.11, Node.js 18 or later, a Supabase project with Google sign-in configured, and a Gemini API key. Apply the SQL migrations in `supabase/migrations/` to your Supabase project. Allow the local `/separator.html` callback in Supabase if you use Google sign-in.
 
 ```bash
+# 1. Create the Python environment and install dependencies
+python -m venv .venv
+source .venv/bin/activate  # PowerShell: .\.venv\Scripts\Activate.ps1
+python -m pip install -r backend/python/requirements.txt
+
+# 2. Create the local configuration and fill in its values
+test -f backend/python/.env || cp .env.example backend/python/.env
+
+# 3. Start FastAPI in the first terminal
 cd backend/python
-pip install -r requirements.txt
-uvicorn main:app --reload
+python -m uvicorn main:app --reload --port 8000
+
+# 4. Start the Node gateway in a second terminal, from the repo root
+npm ci --prefix backend/node
+node backend/node/server.js
 ```
 
-The FastAPI service runs at [http://localhost:8000](http://localhost:8000).
+Open [localhost:3000](http://localhost:3000). Both local services read `backend/python/.env`. The Node gateway also reads `backend/node/.env` for local overrides when that file exists.
 
-### 2. Run the Node Gateway
+| Variable | Where it is used |
+| --- | --- |
+| `GEMINI_API_KEY` | FastAPI on Render and locally |
+| `GOOGLE_CLIENT_ID` | Node gateway frontend configuration |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Node gateway authentication, quota, and frontend configuration |
+| `PYTHON_API_SHARED_SECRET` | Both the Node gateway and FastAPI. Use the same value on both. |
+| `PYTHON_API_URL` | Node gateway upstream address. Set it on Vercel. The local gateway defaults to the local FastAPI service. |
+| `DAILY_READING_LIMIT` | Optional daily quota override for the gateway |
+| `GEMINI_MODEL` | Optional Gemini model override for FastAPI |
+| `PORT`, `PYTHON_PORT` | Optional local port overrides for Node and direct Python startup, respectively |
 
-```bash
-cd backend/node
-npm install
-node server.js
-```
+## Repository map
 
-The web app runs at [http://localhost:3000](http://localhost:3000).
+| Path | What |
+| --- | --- |
+| `frontend/` | Landing page, dashboard, profile, reading pages, styles, and assets |
+| `frontend/js/pages/` | Page-specific browser scripts |
+| `frontend/js/reading-chat.js` | Shared chat controls and HTML escaping |
+| `api/index.js` | Vercel entry point for the Node gateway |
+| `backend/node/` | Local static server and shared reading gateway |
+| `backend/python/` | FastAPI routes, environment settings, prompts, and astrology logic |
+| `supabase/migrations/` | Postgres schema and migrations for the app |
+| `vercel.json` | Static output and API routing for Vercel |
 
-Open the app through the Node gateway. Do not open the HTML files directly, because the frontend depends on `/api/config` and `/api/v1/horoscope`.
+## Status
 
-## Deploying to Vercel
-
-This repository includes a Vercel wrapper for deploying the static frontend and API proxy. The Python FastAPI service should be deployed separately, for example on Render, Railway, Fly.io, or a VPS.
-
-### 1. Deploy the Python Backend on Render
-
-Create a Render **Web Service** for the Python FastAPI backend.
-
-Recommended Render settings:
-
-```text
-Language: Python 3
-Branch: codex/vercel-deploy-wrapper, or main after this deploy branch is merged
-Root Directory: backend/python
-Build Command: pip install -r requirements.txt
-Start Command: uvicorn main:app --host 0.0.0.0 --port $PORT
-```
-
-Set the Python service environment variables in Render:
-
-```env
-GEMINI_API_KEY=your-gemini-api-key
-GOOGLE_CLIENT_ID=your-google-client-id
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_ANON_KEY=your-supabase-anon-key
-```
-
-`GEMINI_API_KEY` is required for Gemini responses. The other variables are useful if backend routes need the same auth/config context as the frontend.
-
-After deployment, keep the public Render URL, for example:
-
-```text
-https://mutegpt-python.onrender.com
-```
-
-Use a US Render region such as Oregon if Gemini returns `User location is not supported for the API use`.
-
-### 2. Deploy the Frontend and Proxy to Vercel
-
-Import this GitHub repository in Vercel and set the project root to the repository root. Vercel uses:
-
-- `vercel.json` for routing
-- `api/index.js` for `/api/config` and `/api/v1/*` proxy routes
-- `frontend/` for static HTML, CSS, JS, and assets
-
-Set these Vercel environment variables:
-
-```env
-GOOGLE_CLIENT_ID=your-google-client-id
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_ANON_KEY=your-supabase-anon-key
-PYTHON_API_URL=https://mutegpt-python.onrender.com
-```
-
-Do not set `PYTHON_API_URL` to `localhost` in production. It must point to the deployed Render backend.
-
-## Runtime Flow
-
-- Node serves files from `frontend/`
-- Frontend loads Supabase and Google config from `/api/config`
-- Frontend sends horoscope requests to `/api/v1/horoscope`
-- Node proxies horoscope requests to the Python FastAPI service on port 8000
-- Python calculates astrology context and calls Gemini
-
-## Tech Stack
-
-- Frontend: HTML5, CSS3, Tailwind CDN, Vanilla JavaScript
-- Gateway: Node.js, Express
-- AI Backend: Python, FastAPI
-- AI Model: Gemini 3.0 Flash Lite
-- Auth/Database: Supabase
-- Astrology Library: Flatlib
-- Markdown Rendering: Marked.js
-
-## Key Features
-
-- Supabase authentication and profile storage
-- AI-powered love horoscope chat
-- Real-time planetary transit context
-- Dynamic relationship-status theme in the chat page
-- Markdown rendering for AI responses
-- Node gateway that centralizes frontend hosting and API routing
-
-## Notes
-
-- `.env` files are ignored by git and should not be committed.
-- If Gemini returns a quota error, check the Gemini API key, project quota, and billing settings.
-- If port 8000 is already in use, stop the existing Python backend process before starting `uvicorn` again.
-
+This is a Web Development course project built for learning and experimentation. The demo uses free-tier hosting. Render may take time to wake up after inactivity, so the first reading can take longer. The reading quota uses a count-then-insert flow. A transactional quota check and automated end-to-end coverage remain open.
 
 ---
-**Developed by:** GameNoiAutomation Group (FRA502 Web Programming)
+
+## Credits
+
+Built by the GameNoiAutomation group for FRA502 Web Programming.
+
+**Tammapol** worked on the deployment wrapper, reading quotas, Swiss Ephemeris integration and Thai astrology, the color, numerology, love, and tarot backends, and the mobile chat experience.
+
+**Gamedudnam** worked on authentication and profile UI, the profile setup, dashboard, and loading pages, and the initial tarot interface.
