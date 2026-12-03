@@ -29,6 +29,7 @@ const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY;
 const PYTHON_API_URL = process.env.PYTHON_API_URL || 'http://localhost:8000';
+const PYTHON_API_SHARED_SECRET = process.env.PYTHON_API_SHARED_SECRET;
 const DAILY_READING_LIMIT = Number(process.env.DAILY_READING_LIMIT || 5);
 
 const LIMITED_ENDPOINTS = {
@@ -231,9 +232,14 @@ async function proxyToPython(req, res, pathname, errorLabel) {
             return res.status(limitResult.status).json(limitResult.payload);
         }
 
+        const headers = { 'Content-Type': 'application/json' };
+        if (PYTHON_API_SHARED_SECRET) {
+            headers['X-Python-API-Secret'] = PYTHON_API_SHARED_SECRET;
+        }
+
         const upstream = await fetch(`${PYTHON_API_URL}${pathname}`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers,
             body: JSON.stringify(req.body)
         });
 
