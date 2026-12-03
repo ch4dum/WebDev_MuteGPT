@@ -1,8 +1,10 @@
 import hmac
 import logging
+from asyncio import sleep
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from functools import partial
 from typing import List, Optional, TypedDict
 
 import swisseph as swe
@@ -99,16 +101,25 @@ async def require_gateway_secret(
 async def health_check() -> dict[str, str]:
     return {"status": "ok", "commit": config.DEPLOYED_COMMIT}
 
-def generate_reading_text(system_instruction: str, prompt: str) -> str:
+async def generate_reading_text(system_instruction: str, prompt: str) -> str:
     client = app.state.gemini_client
     if client is None:
         raise RuntimeError("GEMINI_API_KEY is not configured")
 
-    response = client.models.generate_content(
+    generate_content = partial(
+        client.models.generate_content,
         model=config.GEMINI_MODEL,
         contents=prompt,
         config=types.GenerateContentConfig(system_instruction=system_instruction + SAFETY_INSTRUCTION),
     )
+    try:
+        response = await run_in_threadpool(generate_content)
+    except errors.APIError as error:
+        if error.code != 503:
+            raise
+        await sleep(2)
+        response = await run_in_threadpool(generate_content)
+
     if response.text is None:
         raise RuntimeError("Gemini did not return a text reading")
     return response.text
@@ -505,7 +516,7 @@ async def get_horoscope(req: ChatRequest) -> dict[str, object]:
         )
         
         prompt = f"ลูกดวงถามว่า: {req.question}"
-        prediction = await run_in_threadpool(generate_reading_text, system_instruction, prompt)
+        prediction = await generate_reading_text(system_instruction, prompt)
         
         return {
             "zodiac": zodiac,
@@ -548,7 +559,7 @@ async def get_numerology(req: NumerologyRequest) -> dict[str, object]:
 ช่วยวิเคราะห์เลขนี้ให้ตรงกับหมวด {req.category_label} โดยเริ่มตอบได้เลย ไม่ต้องอธิบายขั้นตอนระบบ
 """
 
-        prediction = await run_in_threadpool(generate_reading_text, system_instruction, user_prompt)
+        prediction = await generate_reading_text(system_instruction, user_prompt)
 
         return {
             "root_number": root_data["root"],
@@ -601,7 +612,7 @@ async def get_lucky_color(req: ColorRequest) -> dict[str, object]:
 - ห้ามเริ่มด้วยคำทักทาย
 """
 
-        prediction = await run_in_threadpool(generate_reading_text, system_instruction, user_prompt)
+        prediction = await generate_reading_text(system_instruction, user_prompt)
 
         return {
             "prediction": prediction,
@@ -672,7 +683,7 @@ async def get_thai_astrology(req: ThaiAstrologyRequest) -> dict[str, object]:
 - ตอบให้ตรงคำถามและนำไปใช้ได้จริง
 """
 
-        prediction = await run_in_threadpool(generate_reading_text, system_instruction, user_prompt)
+        prediction = await generate_reading_text(system_instruction, user_prompt)
 
         return {
             "zodiac": zodiac,
@@ -720,7 +731,7 @@ async def get_tarot_reading(req: TarotRequest) -> dict[str, object]:
 ช่วยอ่านไพ่ให้ตรงกับหมวด {req.category_label} และรูปแบบ {req.subcategory_label or req.spread_type}
 """
 
-        prediction = await run_in_threadpool(generate_reading_text, system_instruction, user_prompt)
+        prediction = await generate_reading_text(system_instruction, user_prompt)
 
         return {
             "prediction": prediction,

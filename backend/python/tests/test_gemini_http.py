@@ -14,18 +14,26 @@ class GeminiReadingTest(unittest.TestCase):
         client_type = main.genai.Client
 
         cases = (
-            (200, None, 200),
-            (400, "INVALID_ARGUMENT", 500),
-            (404, "NOT_FOUND", 500),
-            (429, "RESOURCE_EXHAUSTED", 429),
-            (503, "UNAVAILABLE", 500),
+            ((200,), 200),
+            ((400,), 500),
+            ((404,), 500),
+            ((429,), 429),
+            ((500,), 500),
+            ((503, 200), 200),
+            ((503, 429), 429),
+            ((503, 503), 500),
+            ((None,), 500),
         )
-        for provider_code, provider_status, expected_code in cases:
-            with self.subTest(provider_code=provider_code):
+        for provider_codes, expected_code in cases:
+            with self.subTest(provider_codes=provider_codes):
                 request_paths = []
+                responses = iter(provider_codes)
 
                 def respond(request):
                     request_paths.append(request.url.path)
+                    provider_code = next(responses)
+                    if provider_code is None:
+                        raise httpx2.ReadTimeout("Mock upstream timeout", request=request)
                     if provider_code == 200:
                         return httpx2.Response(
                             200,
@@ -36,7 +44,6 @@ class GeminiReadingTest(unittest.TestCase):
                         json={
                             "error": {
                                 "code": provider_code,
-                                "status": provider_status,
                                 "message": "Upstream quota diagnostic mentions 429",
                             }
                         },
@@ -53,6 +60,7 @@ class GeminiReadingTest(unittest.TestCase):
                         patch.object(main.config, "PYTHON_API_SHARED_SECRET", b"mock-gateway-secret"),
                         patch.object(main.genai, "Client", side_effect=make_client),
                         patch.object(main.logger, "exception"),
+                        patch.object(main, "sleep") as backoff,
                         TestClient(main.app) as client,
                     ):
                         response = client.post(
@@ -61,7 +69,11 @@ class GeminiReadingTest(unittest.TestCase):
                             json={"question": "What should I focus on?", "cards": [{"name": "The Star"}]},
                         )
 
-                self.assertEqual(request_paths, [expected_path], response.text)
+                self.assertEqual(request_paths, [expected_path] * len(provider_codes), response.text)
+                if provider_codes[0] == 503:
+                    backoff.assert_awaited_once_with(2)
+                else:
+                    backoff.assert_not_awaited()
                 self.assertEqual(response.status_code, expected_code)
                 if expected_code == 200:
                     self.assertEqual(response.json()["prediction"], "Test reading")
