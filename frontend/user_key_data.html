@@ -71,7 +71,7 @@
   <!-- ===== NAVIGATION ===== -->
   <nav id="navbar" class="navbar">
     <div class="navbar-inner">
-      <a href="main.html" class="logo" id="nav-logo">
+      <a href="/main" class="logo" id="nav-logo">
         <i data-lucide="orbit"></i>
         <span class="logo-text">MuteGPT</span>
       </a>
@@ -480,7 +480,7 @@
       toastTimeout = setTimeout(() => {
         toastError.classList.remove('show');
         // Redirect to main page after toast disappears
-        window.location.href = 'main.html';
+        window.location.href = '/main';
       }, 1000);
     }
 
@@ -497,7 +497,7 @@
       const { data: { user } } = await supabaseClient.auth.getUser();
       if (!user) {
         alert('กรุณาเข้าสู่ระบบก่อนทำรายการ');
-        window.location.href = 'index.html';
+        window.location.href = '/';
         return;
       }
 

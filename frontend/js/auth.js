@@ -81,7 +81,7 @@ async function handleEmailAuth(event) {
             localStorage.setItem('user', JSON.stringify(data.user));
             showToast("เข้าสู่ระบบสำเร็จ!");
             setTimeout(() => {
-                window.location.href = 'separator.html';
+                window.location.href = '/separator';
             }, 1500);
         }
     } catch (err) {
@@ -102,6 +102,7 @@ async function handleGoogleLogin() {
     const { data, error } = await supabaseClient.auth.signInWithOAuth({
         provider: 'google',
         options: {
+            // Keep the callback URL registered with Supabase.
             redirectTo: window.location.origin + '/separator.html'
         }
     });
@@ -118,7 +119,7 @@ async function handleGoogleLogin() {
 async function handleLogout() {
     if (supabaseClient) {
         await supabaseClient.auth.signOut();
-        window.location.href = 'index.html';
+        window.location.href = '/';
     }
 }
 
@@ -211,20 +212,20 @@ async function checkUserProfile(user) {
 
         const isProfileComplete = profile && profile.full_name && profile.nickname && profile.phone_last4 &&
             profile.birth_date && profile.gender;
-        const currentPath = window.location.pathname;
-        const isOnProfilePage = currentPath.includes('user_key_data.html');
-        const isLoadingPage = currentPath.includes('separator.html') || currentPath.includes('index.html') || currentPath.endsWith('/');
+        const currentPath = window.location.pathname.replace(/\/$/, '').replace(/\.html$/, '') || '/';
+        const isOnProfilePage = currentPath === '/user_key_data';
+        const isLoadingPage = currentPath === '/' || currentPath === '/index' || currentPath === '/separator';
 
         if (!isProfileComplete) {
-            // ไม่เคยกรอก หรือ กรอกไม่ครบ -> ต้องไป user_key_data.html
+            // ไม่เคยกรอก หรือ กรอกไม่ครบ -> ต้องไป /user_key_data
             if (!isOnProfilePage) {
-                window.location.href = 'user_key_data.html';
+                window.location.href = '/user_key_data';
             }
         } else {
-            // กรอกครบแล้ว -> ไป main.html
-            // เพื่อไม่ให้รบกวนถ้าผู้ใช้จงใจเข้าหน้า user_key_data.html เพื่อแก้ข้อมูล
+            // กรอกครบแล้ว -> ไป /main
+            // เพื่อไม่ให้รบกวนถ้าผู้ใช้จงใจเข้าหน้า /user_key_data เพื่อแก้ข้อมูล
             if (isLoadingPage) {
-                window.location.href = 'main.html';
+                window.location.href = '/main';
             }
         }
     } catch (err) {
