@@ -25,6 +25,24 @@ else:
 logger = logging.getLogger(__name__)
 
 
+class HealthCheckAccessFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if not isinstance(args, tuple) or len(args) != 5:
+            return True
+
+        _, method, request_target, _, status = args
+        return not (
+            method == "GET"
+            and isinstance(request_target, str)
+            and request_target.partition("?")[0] == "/health"
+            and status == 200
+        )
+
+
+logging.getLogger("uvicorn.access").addFilter(HealthCheckAccessFilter())
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if not config.PYTHON_API_SHARED_SECRET:
