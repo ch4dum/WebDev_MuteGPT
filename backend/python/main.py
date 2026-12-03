@@ -5,12 +5,13 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import List, Optional, TypedDict
 
-import google.generativeai as genai
 import swisseph as swe
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 from flatlib import const
+from google import genai
+from google.genai import errors, types
 from pydantic import BaseModel, Field
 
 if __package__:
@@ -25,10 +26,25 @@ logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if not config.PYTHON_API_SHARED_SECRET:
         logger.warning("PYTHON_API_SHARED_SECRET is not configured. Requests will be rejected.")
-    yield
+
+    app.state.gemini_client = None
+    if not config.GEMINI_API_KEY:
+        yield
+        return
+
+    with genai.Client(
+        api_key=config.GEMINI_API_KEY,
+        vertexai=False,
+        http_options=types.HttpOptions(
+            api_version="v1beta",
+            retry_options=types.HttpRetryOptions(attempts=1),
+        ),
+    ) as client:
+        app.state.gemini_client = client
+        yield
 
 
 app = FastAPI(
@@ -65,9 +81,20 @@ async def require_gateway_secret(
 async def health_check() -> dict[str, str]:
     return {"status": "ok", "commit": config.DEPLOYED_COMMIT}
 
-# ตั้งค่า Gemini
-genai.configure(api_key=config.GEMINI_API_KEY)
-model = genai.GenerativeModel(config.GEMINI_MODEL)
+def generate_reading_text(system_instruction: str, prompt: str) -> str:
+    client = app.state.gemini_client
+    if client is None:
+        raise RuntimeError("GEMINI_API_KEY is not configured")
+
+    response = client.models.generate_content(
+        model=config.GEMINI_MODEL,
+        contents=prompt,
+        config=types.GenerateContentConfig(system_instruction=system_instruction + SAFETY_INSTRUCTION),
+    )
+    if response.text is None:
+        raise RuntimeError("Gemini did not return a text reading")
+    return response.text
+
 
 class ChatRequest(BaseModel):
     name: str = "ลูกดวง"
@@ -417,8 +444,7 @@ def get_thai_zodiac(date_str: str) -> str:
 
 def reading_http_error(reading: str, error: Exception) -> HTTPException:
     logger.exception("%s request failed", reading)
-    error_message = str(error)
-    if "429" in error_message or "quota" in error_message.lower():
+    if isinstance(error, errors.APIError) and error.code == 429:
         return HTTPException(
             status_code=429,
             detail="Gemini API quota exceeded. Please wait and try again later, or check the Gemini API plan and billing settings.",
@@ -461,13 +487,11 @@ async def get_horoscope(req: ChatRequest) -> dict[str, object]:
         )
         
         prompt = f"ลูกดวงถามว่า: {req.question}"
-        response = await run_in_threadpool(
-            model.generate_content, system_instruction + SAFETY_INSTRUCTION + "\n" + prompt
-        )
+        prediction = await run_in_threadpool(generate_reading_text, system_instruction, prompt)
         
         return {
             "zodiac": zodiac,
-            "prediction": response.text,
+            "prediction": prediction,
             "status": "success",
             "transits": current_planets_data # ส่งกลับไปให้หน้าบ้านเผื่ออยากแสดงผล
         }
@@ -506,14 +530,12 @@ async def get_numerology(req: NumerologyRequest) -> dict[str, object]:
 ช่วยวิเคราะห์เลขนี้ให้ตรงกับหมวด {req.category_label} โดยเริ่มตอบได้เลย ไม่ต้องอธิบายขั้นตอนระบบ
 """
 
-        response = await run_in_threadpool(
-            model.generate_content, system_instruction + SAFETY_INSTRUCTION + "\n" + user_prompt
-        )
+        prediction = await run_in_threadpool(generate_reading_text, system_instruction, user_prompt)
 
         return {
             "root_number": root_data["root"],
             "calculation_steps": root_data["steps"],
-            "prediction": response.text,
+            "prediction": prediction,
             "status": "success",
         }
     except HTTPException:
@@ -561,12 +583,10 @@ async def get_lucky_color(req: ColorRequest) -> dict[str, object]:
 - ห้ามเริ่มด้วยคำทักทาย
 """
 
-        response = await run_in_threadpool(
-            model.generate_content, system_instruction + SAFETY_INSTRUCTION + "\n" + user_prompt
-        )
+        prediction = await run_in_threadpool(generate_reading_text, system_instruction, user_prompt)
 
         return {
-            "prediction": response.text,
+            "prediction": prediction,
             "status": "success",
             "category": req.category,
             "category_label": req.category_label,
@@ -634,13 +654,11 @@ async def get_thai_astrology(req: ThaiAstrologyRequest) -> dict[str, object]:
 - ตอบให้ตรงคำถามและนำไปใช้ได้จริง
 """
 
-        response = await run_in_threadpool(
-            model.generate_content, system_instruction + SAFETY_INSTRUCTION + "\n" + user_prompt
-        )
+        prediction = await run_in_threadpool(generate_reading_text, system_instruction, user_prompt)
 
         return {
             "zodiac": zodiac,
-            "prediction": response.text,
+            "prediction": prediction,
             "status": "success",
             "transits": current_planets_data,
             "natal_chart": natal_chart_context,
@@ -684,12 +702,10 @@ async def get_tarot_reading(req: TarotRequest) -> dict[str, object]:
 ช่วยอ่านไพ่ให้ตรงกับหมวด {req.category_label} และรูปแบบ {req.subcategory_label or req.spread_type}
 """
 
-        response = await run_in_threadpool(
-            model.generate_content, system_instruction + SAFETY_INSTRUCTION + "\n" + user_prompt
-        )
+        prediction = await run_in_threadpool(generate_reading_text, system_instruction, user_prompt)
 
         return {
-            "prediction": response.text,
+            "prediction": prediction,
             "status": "success",
             "category": req.category,
             "category_label": req.category_label,
