@@ -466,10 +466,34 @@
             return `${cardsSummaryHTML}</div>`;
         }
 
+        const TAROT_CARDS_LABEL = '<b>หน้าไพ่ที่คุณเปิดได้:</b>';
+        const TAROT_PREDICTION_LABEL = '<b>คำทำนายจากแม่หมอ:</b><br>';
+
+        function buildTarotReadingIntro(cards) {
+            return `${TAROT_CARDS_LABEL}${buildCardsSummaryHTML(cards)}${TAROT_PREDICTION_LABEL}`;
+        }
+
         function appendTarotReadingMessage(cards, prediction) {
             const predictionHtml = renderReadingMarkdown(prediction);
-            const content = `<b>หน้าไพ่ที่คุณเปิดได้:</b>${buildCardsSummaryHTML(cards)}<b>คำทำนายจากแม่หมอ:</b><br>${predictionHtml}`;
+            const content = `${buildTarotReadingIntro(cards)}${predictionHtml}`;
             appendAIMessage('', content, { parseMarkdown: false });
+        }
+
+        function appendSavedTarotMessage(content) {
+            const labelAt = content.indexOf(TAROT_PREDICTION_LABEL);
+            if (!content.startsWith(TAROT_CARDS_LABEL) || labelAt === -1) {
+                appendAIMessage(content);
+                return;
+            }
+
+            const predictionAt = labelAt + TAROT_PREDICTION_LABEL.length;
+            const intro = renderReadingMarkdown(content.slice(0, predictionAt));
+            const savedPrediction = content.slice(predictionAt);
+            // Older history can contain HTML line breaks inside the saved Markdown.
+            const prediction = savedPrediction.startsWith('\n\n')
+                ? savedPrediction
+                : savedPrediction.replace(/<br\s*\/?>/gi, '\n');
+            appendAIMessage('', `${intro}${renderReadingMarkdown(prediction)}`, { parseMarkdown: false });
         }
 
         function appendFollowUpOptions() {
@@ -588,7 +612,7 @@
 
             (data || []).forEach((message) => {
                 if (message.role === 'user') appendUserMessage(escapeHtml(message.content));
-                else appendAIMessage(message.content);
+                else appendSavedTarotMessage(message.content);
             });
 
             const { data: readings, error: readingsError } = await supabaseClient
@@ -1293,7 +1317,7 @@
 
                 showTyping(false);
                 appendTarotReadingMessage(cards, reply);
-                await saveTarotMessage('assistant', `<b>หน้าไพ่ที่คุณเปิดได้:</b>${buildCardsSummaryHTML(cards)}<b>คำทำนายจากแม่หมอ:</b><br>${reply}`);
+                await saveTarotMessage('assistant', `${buildTarotReadingIntro(cards)}\n\n${reply}`);
                 await saveTarotReading(cards, reply);
                 await updateTarotSessionTitle(cards);
 
