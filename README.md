@@ -99,7 +99,9 @@ Open [localhost:3000](http://localhost:3000). Both local services read `backend/
 
 ## Status
 
-This is a Web Development course project built for learning and experimentation. The demo uses free-tier hosting. Render may take time to wake up after inactivity, so the first reading can take longer. The reading quota uses a count-then-insert flow. A transactional quota check and automated end-to-end coverage remain open.
+This is a Web Development course project built for learning and experimentation. The demo uses free-tier hosting. Render may take time to wake up after inactivity, so the first reading can take longer.
+
+The Supabase RPC `reserve_reading_usage` checks the daily reading quota and records usage atomically in one transaction. Automated end-to-end tests are the only outstanding item.
 
 ---
 
