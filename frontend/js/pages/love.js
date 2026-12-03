@@ -29,7 +29,7 @@
         });
       }
 
-      const { scrollToBottom, showTyping } = createReadingChatControls(chatMessages, typingIndicator);
+      const { scrollToBottom, showTyping, fetchReading, cancelReadingRetry } = createReadingChatControls(chatMessages, typingIndicator);
 
 
       function getUserInitial() {
@@ -281,6 +281,7 @@
       async function loadLoveSession(sessionId) {
         const session = loveHistoryCache.get(sessionId);
         if (!session) return;
+        cancelReadingRetry();
         loveFlowToken += 1;
         if (fanBirthdayPromptTimer) {
           clearTimeout(fanBirthdayPromptTimer);
@@ -353,6 +354,7 @@
       }
 
       function resetToStatusSelection() {
+        cancelReadingRetry();
         loveFlowToken += 1;
         if (fanBirthdayPromptTimer) {
           clearTimeout(fanBirthdayPromptTimer);
@@ -398,28 +400,14 @@
         resetToStatusSelection();
       }
 
-      async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 45000) {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(new DOMException("Request timed out", "TimeoutError")), timeoutMs);
-
-        try {
-          const headers = new Headers(options.headers || {});
-          if (url.startsWith("/api/v1/")) {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (session?.access_token) {
-              headers.set("Authorization", `Bearer ${session.access_token}`);
-            }
-          }
-          const res = await fetch(url, {
-            ...options,
-            headers,
-            signal: controller.signal,
-          });
-          const data = await res.json();
-          return { res, data };
-        } finally {
-          clearTimeout(timeoutId);
+      async function fetchJsonWithTimeout(url, options = {}) {
+        const requestFlow = loveFlowToken;
+        const headers = new Headers(options.headers || {});
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        if (session?.access_token) {
+          headers.set("Authorization", `Bearer ${session.access_token}`);
         }
+        return fetchReading(url, { ...options, headers }, 50_000, () => requestFlow === loveFlowToken);
       }
 
       function isAbortError(error) {
@@ -674,6 +662,7 @@
       // ─────────────────────────────────────────────────────────────
       async function selectStatus(key, label, focus) {
         if (chatState !== "AWAITING_STATUS") return;
+        cancelReadingRetry();
         loveFlowToken += 1;
         const flowToken = loveFlowToken;
         if (fanBirthdayPromptTimer) {

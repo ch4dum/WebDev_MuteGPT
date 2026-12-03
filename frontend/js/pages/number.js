@@ -16,7 +16,7 @@
 
       if (window.marked) { marked.setOptions({ breaks: true, gfm: true }); }
 
-      const { scrollToBottom, showTyping } = createReadingChatControls(chatMessages, typingIndicator);
+      const { scrollToBottom, showTyping, fetchReading } = createReadingChatControls(chatMessages, typingIndicator);
 
 
       function resetToCategorySelection() {
@@ -425,7 +425,7 @@
 
           try {
             const { data: { session } } = await supabaseClient.auth.getSession();
-            const res = await fetch("/api/v1/numerology", {
+            const { res, data } = await fetchReading("/api/v1/numerology", {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
@@ -443,8 +443,6 @@
                 mode: isNewSession ? "NUMBER_OVERVIEW" : "NUMEROLOGY"
               })
             });
-
-            const data = await res.json();
 
             if (!res.ok) {
               const error = new Error(data.detail || `API error ${res.status}`);

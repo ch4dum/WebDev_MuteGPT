@@ -387,7 +387,7 @@
 
         if (window.marked) { marked.setOptions({ breaks: true, gfm: true }); }
 
-        const { scrollToBottom, showTyping } = createReadingChatControls(chatMessages, typingIndicator);
+        const { scrollToBottom, showTyping, fetchReading } = createReadingChatControls(chatMessages, typingIndicator);
 
 
         function getUserInitial() {
@@ -503,12 +503,7 @@
                     headers.set('Authorization', `Bearer ${session.access_token}`);
                 }
             }
-            const res = await fetch(url, { ...options, headers });
-            const contentType = res.headers.get('content-type') || '';
-            const data = contentType.includes('application/json')
-                ? await res.json()
-                : { detail: await res.text() };
-            return { res, data };
+            return fetchReading(url, { ...options, headers });
         }
 
         function getReadingErrorMessage(err, fallback) {

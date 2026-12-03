@@ -107,7 +107,7 @@
         let currentUser = null;
         let currentProfile = {};
 
-        const { scrollToBottom, showTyping } = createReadingChatControls(chatMessages, typingIndicator);
+        const { scrollToBottom, showTyping, fetchReading } = createReadingChatControls(chatMessages, typingIndicator);
 
 
         const escapeHtml = escapeReadingHtml;
@@ -388,7 +388,7 @@
         async function requestTarotReading(question, cards, mode = 'TAROT_READING') {
             const { profile } = await getUserContext();
             const { data: { session } } = await supabaseClient.auth.getSession();
-            const res = await fetch('/api/v1/tarot-reading', {
+            const { res, data } = await fetchReading('/api/v1/tarot-reading', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -409,11 +409,6 @@
                     mode,
                 })
             });
-
-            const contentType = res.headers.get('content-type') || '';
-            const data = contentType.includes('application/json')
-                ? await res.json()
-                : { detail: await res.text() };
 
             if (!res.ok) {
                 const error = new Error(data.detail || `API error ${res.status}`);

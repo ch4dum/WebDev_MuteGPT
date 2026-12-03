@@ -16,7 +16,7 @@
 
         if (window.marked) { marked.setOptions({ breaks: true, gfm: true }); }
 
-        const { scrollToBottom, showTyping } = createReadingChatControls(chatMessages, typingIndicator);
+        const { scrollToBottom, showTyping, fetchReading } = createReadingChatControls(chatMessages, typingIndicator);
 
 
         function resetToCategorySelection() {
@@ -215,7 +215,7 @@
 
         async function requestColorReading(profile, question, mode) {
             const { data: { session } } = await supabaseClient.auth.getSession();
-            const res = await fetch("/api/v1/lucky-color", {
+            const { res, data } = await fetchReading("/api/v1/lucky-color", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -232,11 +232,6 @@
                     mode,
                 })
             });
-
-            const contentType = res.headers.get("content-type") || "";
-            const data = contentType.includes("application/json")
-                ? await res.json()
-                : { detail: await res.text() };
 
             if (!res.ok) {
                 const error = new Error(data.detail || `API error ${res.status}`);
