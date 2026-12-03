@@ -148,11 +148,9 @@
 
             <!-- ปุ่มออกจากระบบ + ไอคอนโปรไฟล์ -->
             <div class="flex items-center gap-3 relative">
-                <button id="btn-edit-profile" onclick="window.location.href='/user_key_data'"
+                <button id="btn-edit-profile"
                     class="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold text-white transition-all"
-                    style="background: linear-gradient(to right, #d97706, #9333ea); box-shadow: 0 0 15px rgba(147, 51, 234, 0.3);"
-                    onmouseover="this.style.boxShadow='0 0 25px rgba(245, 158, 11, 0.4)'"
-                    onmouseout="this.style.boxShadow='0 0 15px rgba(147, 51, 234, 0.3)'">
+                    style="background: linear-gradient(to right, #d97706, #9333ea); box-shadow: 0 0 15px rgba(147, 51, 234, 0.3);">
                     <i data-lucide="user-pen" class="w-4 h-4"></i>
                     <span class="hidden sm:inline">แก้ไขประวัติส่วนตัว</span>
                 </button>
@@ -167,8 +165,7 @@
                     style="display: none; position: absolute; top: calc(100% + 10px); right: 0; background: rgba(10, 5, 20, 0.95); backdrop-filter: blur(16px); border-radius: 1.5rem; width: 340px; box-shadow: 0 10px 40px rgba(0,0,0,0.8), 0 0 20px rgba(147,51,234,0.2); border: 1px solid rgba(147,51,234,0.3); z-index: 100; overflow: hidden; font-family: 'Inter', 'Prompt', sans-serif;">
                     <div style="padding: 1.5rem; text-align: center; position: relative;">
                         <button id="close-popup"
-                            style="position: absolute; top: 1rem; right: 1rem; background: none; border: none; color: #94a3b8; cursor: pointer; transition: color 0.2s;"
-                            onmouseover="this.style.color='#fde68a'" onmouseout="this.style.color='#94a3b8'">
+                            style="position: absolute; top: 1rem; right: 1rem; background: none; border: none; color: #94a3b8; cursor: pointer; transition: color 0.2s;">
                             <i data-lucide="x" style="width: 1.25rem; height: 1.25rem;"></i>
                         </button>
                         <div id="popup-email"
@@ -188,10 +185,8 @@
                             style="background: linear-gradient(to right, #f8fafc, #cbd5e1); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; font-size: 1.25rem; font-weight: 700; margin-bottom: 1.5rem;">
                             Hi!</div>
 
-                        <button onclick="handleLogout()"
-                            style="background: linear-gradient(to right, #ef4444, #991b1b); color: #fff; padding: 0.5rem 1.25rem; border-radius: 9999px; border: none; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: all 0.3s; box-shadow: 0 0 15px rgba(239, 68, 68, 0.4); display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;"
-                            onmouseover="this.style.boxShadow='0 0 25px rgba(239, 68, 68, 0.6)'; this.style.transform='translateY(-1px)';"
-                            onmouseout="this.style.boxShadow='0 0 15px rgba(239, 68, 68, 0.4)'; this.style.transform='none';">
+                        <button id="btn-logout"
+                            style="background: linear-gradient(to right, #ef4444, #991b1b); color: #fff; padding: 0.5rem 1.25rem; border-radius: 9999px; border: none; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: all 0.3s; box-shadow: 0 0 15px rgba(239, 68, 68, 0.4); display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;">
                             <i data-lucide="log-out" style="width: 1rem; height: 1rem;"></i>
                             ออกจากระบบ
                         </button>
@@ -439,130 +434,7 @@
     <script src="js/app.js"></script>
     <script src="js/dashboard-navigation.js"></script>
 
-    <script>
-        // เปิดใช้งาน Icons
-        lucide.createIcons();
-
-        // ตัวแปรเก็บเวลาปัจจุบัน
-        function updateClock() {
-            const now = new Date();
-
-            // อัปเดตนาฬิกา (hh:mm:ss)
-            const timeString = now.toLocaleTimeString('th-TH', { hour12: false });
-            document.getElementById('live-clock').textContent = timeString + ' น.';
-
-            // อัปเดตวันที่
-            const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
-            let dateString = now.toLocaleDateString('th-TH', options);
-            dateString = dateString.replace(/(\d+) /, 'ที่ $1 ');
-            document.getElementById('solar-date').innerHTML = dateString.replace('วันวัน', 'วัน');
-        }
-
-        // เริ่มต้นนาฬิกาให้ทำงานทุก 1 วินาที
-        updateClock();
-        setInterval(updateClock, 1000);
-
-        // ดึง API ดาราศาสตร์สากล (ข้อมูลเวลาพระอาทิตย์)
-        async function fetchRealAstronomyData() {
-            try {
-                const response = await fetch('https://api.sunrise-sunset.org/json?lat=13.7563&lng=100.5018&formatted=0');
-                const data = await response.json();
-
-                if (data.status === "OK") {
-                    // แปลงเวลา UTC กลับเป็นเวลาไทย
-                    const sunrise = new Date(data.results.sunrise).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
-                    const sunset = new Date(data.results.sunset).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
-
-                    document.getElementById('sunrise-time').textContent = sunrise;
-                    document.getElementById('sunset-time').textContent = sunset;
-                }
-            } catch (error) {
-                console.error("Failed to fetch Astronomy API:", error);
-            }
-        }
-
-        // ดึงข้อมูลเมื่อโหลดหน้าเว็บ
-        fetchRealAstronomyData();
-
-        // --- ระบบ Popup Profile ---
-        async function loadProfileForPopup() {
-            const checkClient = setInterval(async () => {
-                if (typeof supabaseClient !== 'undefined' && supabaseClient) {
-                    clearInterval(checkClient);
-                    try {
-                        const { data: { session } } = await supabaseClient.auth.getSession();
-                        if (session && session.user) {
-
-                            // === อัปเดตข้อมูลใน Popup ===
-                            const userEmail = session.user.email;
-                            if (userEmail) {
-                                const elEmail = document.getElementById('popup-email');
-                                if (elEmail) elEmail.textContent = userEmail;
-
-                                const domain = userEmail.split('@')[1];
-                                const elManaged = document.getElementById('popup-managed');
-                                if (domain && elManaged) {
-                                    elManaged.textContent = 'Managed by ' + domain;
-                                }
-                            }
-
-                            const { data: profile } = await supabaseClient
-                                .from('profiles')
-                                .select('full_name')
-                                .eq('id', session.user.id)
-                                .single();
-
-                            // กำหนดชื่อที่แสดงและตัวอักษรย่อ
-                            const displayName = (profile && profile.full_name) ? profile.full_name : (userEmail ? userEmail.split('@')[0] : 'USER');
-                            const elGreeting = document.getElementById('popup-greeting');
-                            if (elGreeting) elGreeting.textContent = 'Hi, ' + displayName.toUpperCase() + '!';
-
-                            const firstLetter = displayName.charAt(0).toUpperCase();
-                            const elPopupLetter = document.getElementById('popup-avatar-letter');
-                            if (elPopupLetter) elPopupLetter.textContent = firstLetter;
-
-                            const avatarBtn = document.getElementById('avatar-btn');
-                            if (avatarBtn) {
-                                avatarBtn.innerHTML = `<span class="text-amber-200 font-bold text-lg">${firstLetter}</span>`;
-                            }
-                        }
-                    } catch (err) {
-                        console.error("Error loading profile for popup:", err);
-                    }
-                }
-            }, 100);
-        }
-
-        // เริ่มดึงข้อมูลโปรไฟล์
-        loadProfileForPopup();
-
-        // การเปิด/ปิด Popup
-        document.addEventListener('DOMContentLoaded', () => {
-            const avatarBtn = document.getElementById('avatar-btn');
-            const accountPopup = document.getElementById('account-popup');
-            const closePopup = document.getElementById('close-popup');
-
-            if (avatarBtn && accountPopup) {
-                avatarBtn.addEventListener('click', () => {
-                    accountPopup.style.display = accountPopup.style.display === 'none' ? 'block' : 'none';
-                });
-
-                if (closePopup) {
-                    closePopup.addEventListener('click', () => {
-                        accountPopup.style.display = 'none';
-                    });
-                }
-
-                // ซ่อนเมื่อคลิกพื้นที่อื่น
-                document.addEventListener('click', (e) => {
-                    if (!avatarBtn.contains(e.target) && !accountPopup.contains(e.target)) {
-                        accountPopup.style.display = 'none';
-                    }
-                });
-            }
-        });
-
-    </script>
+    <script src="js/pages/main.js"></script>
 </body>
 
 </html>
