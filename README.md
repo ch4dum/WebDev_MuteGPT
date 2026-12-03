@@ -22,6 +22,31 @@
 - **Daily quota.** The gateway checks the signed-in user's allowance in Supabase before forwarding a reading and displays how many readings remain.
 - **Readable replies.** Gemini responses are rendered as Markdown and sanitized before they are inserted into the chat.
 
+## Screenshots
+
+![MuteGPT landing page](docs/screenshots/landing.webp)
+
+*The landing page introduces the five reading modes.*
+
+![Dashboard with the reading mode cards](docs/screenshots/dashboard.webp)
+
+*Choose a reading mode from the signed-in dashboard.*
+
+![Interactive tarot card wheel](docs/screenshots/draw.webp)
+
+*Pick tarot cards from an interactive spread.*
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/tarot.webp" width="640" alt="Tarot reading with selected cards and formatted results on desktop"></td>
+    <td><img src="docs/screenshots/mobile.webp" width="220" alt="Tarot reading on a mobile screen"></td>
+  </tr>
+  <tr>
+    <td><em>Read and revisit a tarot prediction on desktop.</em></td>
+    <td><em>Read the same tarot prediction on mobile.</em></td>
+  </tr>
+</table>
+
 ## How it works
 
 ```mermaid
