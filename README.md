@@ -109,6 +109,18 @@ Open [localhost:3000](http://localhost:3000). Both local services read `backend/
 | `GEMINI_MODEL` | Optional Gemini model override for FastAPI. Defaults to `gemini-3.5-flash-lite` |
 | `PORT`, `PYTHON_PORT` | Optional local port overrides for Node and direct Python startup, respectively |
 
+## Browser tests
+
+Run the Tarot end-to-end tests from the repository root with Node.js 20 or later and internet access for the frontend CDN assets.
+
+```bash
+npm ci
+npx playwright install chromium
+npm run test:e2e
+```
+
+Chromium opens the real Tarot page and sends requests through the Node reading gateway. The suite uses local Supabase and FastAPI substitutes with a test session, so no credentials are needed. It checks that a successful reading displays a prediction and uses one credit, and that a retry after HTTP 503 reuses the selected card and question after the first charge is refunded.
+
 ## Repository map
 
 | Path | What |
@@ -120,13 +132,14 @@ Open [localhost:3000](http://localhost:3000). Both local services read `backend/
 | `backend/node/` | Local static server and shared reading gateway |
 | `backend/python/` | FastAPI routes, environment settings, prompts, and astrology logic |
 | `supabase/migrations/` | Postgres schema and migrations for the app |
+| `tests/e2e/` | Chromium tests for the Tarot reading and retry flows |
 | `vercel.json` | Static output and API routing for Vercel |
 
 ## Status
 
 This is a Web Development course project built for learning and experimentation. The demo uses free-tier hosting. Render may take time to wake up after inactivity, so the first reading can take longer.
 
-The Supabase RPC `reserve_reading_usage` checks the daily reading quota and records usage atomically in one transaction. Automated end-to-end tests are the only outstanding item.
+The Supabase RPC `reserve_reading_usage` checks the daily reading quota and records usage atomically in one transaction. Automated browser coverage includes successful Tarot readings and retry after an upstream overload.
 
 ---
 
