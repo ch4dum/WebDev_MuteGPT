@@ -1,2 +1,11 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+*.html linguist-detectable=false
+
+/supabase/color_schema.sql linguist-generated=true
+/supabase/hora_schema.sql linguist-generated=true
+/supabase/love_schema.sql linguist-generated=true
+/supabase/numerology_schema.sql linguist-generated=true
+/supabase/reading_usage_schema.sql linguist-generated=true
+/supabase/tarot_schema.sql linguist-generated=true
