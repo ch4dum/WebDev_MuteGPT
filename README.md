@@ -81,7 +81,7 @@ Open [localhost:3000](http://localhost:3000). Both local services read `backend/
 | `PYTHON_API_SHARED_SECRET` | Both the Node gateway and FastAPI. Use the same value on both. |
 | `PYTHON_API_URL` | Node gateway upstream address. Set it on Vercel. The local gateway defaults to the local FastAPI service. |
 | `DAILY_READING_LIMIT` | Optional daily quota override for the gateway |
-| `GEMINI_MODEL` | Optional Gemini model override for FastAPI |
+| `GEMINI_MODEL` | Optional Gemini model override for FastAPI. Defaults to `gemini-3.1-flash-lite` |
 | `PORT`, `PYTHON_PORT` | Optional local port overrides for Node and direct Python startup, respectively |
 
 ## Repository map
