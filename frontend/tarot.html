@@ -11,6 +11,7 @@
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/mobile-chat.css" />
     
     <style>
         /* ธีมสีม่วงลึกลับ (Mystic Purple) */
@@ -160,6 +161,8 @@
             transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s, box-shadow 0.2s;
             transform-origin: center center;
             z-index: 10;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
         }
         @media (min-width: 768px) {
             .deck-card-circle {
@@ -170,13 +173,15 @@
                 transform: rotate(var(--target-angle)) translateY(-240px);
             }
         }
-        .deck-card-circle:hover {
-            transform: rotate(var(--target-angle)) translateY(-165px) scale(1.28);
-            box-shadow: 0 0 22px rgba(168, 85, 247, 0.95);
-            border-color: #fbbf24;
-            z-index: 2147483647 !important;
+        @media (hover: hover) and (pointer: fine) {
+            .deck-card-circle:hover {
+                transform: rotate(var(--target-angle)) translateY(-165px) scale(1.28);
+                box-shadow: 0 0 22px rgba(168, 85, 247, 0.95);
+                border-color: #fbbf24;
+                z-index: 250 !important;
+            }
         }
-        @media (min-width: 768px) {
+        @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
             .deck-card-circle:hover {
                 transform: rotate(var(--target-angle)) translateY(-285px) scale(1.28);
             }
@@ -206,12 +211,16 @@
             transform: rotate(var(--target-angle));
             transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.2s;
             z-index: 10;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
         }
-        .deck-card-fan:hover {
-            transform: rotate(var(--target-angle)) translateY(-24px) scale(1.16);
-            box-shadow: 0 0 22px rgba(168, 85, 247, 0.95);
-            border-color: #fbbf24;
-            z-index: 2147483647 !important;
+        @media (hover: hover) and (pointer: fine) {
+            .deck-card-fan:hover {
+                transform: rotate(var(--target-angle)) translateY(-24px) scale(1.16);
+                box-shadow: 0 0 22px rgba(168, 85, 247, 0.95);
+                border-color: #fbbf24;
+                z-index: 250 !important;
+            }
         }
         @media (min-width: 768px) {
             .deck-card-fan {
@@ -221,13 +230,84 @@
                 margin-left: -27.5px;
                 transform-origin: center 300px;
             }
+        }
+        @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
             .deck-card-fan:hover {
                 transform: rotate(var(--target-angle)) translateY(-36px) scale(1.16);
             }
         }
+
+        .deck-card-circle.is-picked,
+        .deck-card-fan.is-picked {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .deck-card-circle.is-preview {
+            transform: rotate(var(--target-angle)) translateY(-148px) scale(1.16);
+            box-shadow: 0 0 20px rgba(251, 191, 36, 0.8);
+            border-color: #fbbf24;
+            z-index: 260 !important;
+        }
+
+        .deck-card-fan.is-preview {
+            transform: rotate(var(--target-angle)) translateY(-22px) scale(1.12);
+            box-shadow: 0 0 20px rgba(251, 191, 36, 0.8);
+            border-color: #fbbf24;
+            z-index: 260 !important;
+        }
+
+        .tarot-center-controls {
+            z-index: 300 !important;
+        }
+
+        @media (max-width: 767px) {
+            .tarot-wheel-shell {
+                overflow-x: clip;
+            }
+
+            .tarot-wheel-deck {
+                width: min(260px, calc(100vw - 7rem), 100%) !important;
+                height: auto !important;
+                aspect-ratio: 1 / 1;
+                margin-left: auto;
+                margin-right: auto;
+            }
+
+            .deck-card-circle {
+                width: 30px;
+                height: 48px;
+                margin-top: -24px;
+                margin-left: -15px;
+                transform: rotate(var(--target-angle)) translateY(-100px);
+            }
+
+            .deck-card-circle.is-preview {
+                transform: rotate(var(--target-angle)) translateY(-114px) scale(1.14);
+            }
+
+            .fan-wrapper {
+                width: min(300px, calc(100vw - 3.5rem));
+                height: 155px;
+                margin-left: auto;
+                margin-right: auto;
+                overflow: visible;
+            }
+
+            .deck-card-fan {
+                width: 34px;
+                height: 52px;
+                margin-left: -17px;
+                transform-origin: center 165px;
+            }
+
+            .deck-card-fan.is-preview {
+                transform: rotate(var(--target-angle)) translateY(-18px) scale(1.1);
+            }
+        }
     </style>
 </head>
-<body class="bg-[#05030a] text-slate-200 h-screen flex flex-col overflow-hidden relative">
+<body class="chat-shell bg-[#05030a] text-slate-200 h-screen flex flex-col overflow-hidden relative">
 
     <!-- --- BACKGROUND (ใช้ background.jpg เหมือนหน้าอื่นๆ) --- -->
     <div class="fixed inset-0 z-0 pointer-events-none overflow-hidden" style="
@@ -435,7 +515,7 @@
         </div>
 
         <!-- INPUT AREA -->
-        <div class="w-full bg-[#05030a]/90 backdrop-blur-xl border-t border-[rgb(var(--c-primary)/0.25)] p-4 shrink-0 relative z-20">
+        <div class="chat-input-area w-full bg-[#05030a]/90 backdrop-blur-xl border-t border-[rgb(var(--c-primary)/0.25)] p-4 shrink-0 relative z-20">
             <div class="max-w-4xl mx-auto relative flex items-center gap-2">
                 <input type="text" id="user-input" disabled placeholder="กรุณาเลือกหมวดหมู่การทำนายด้านบนก่อนนะคะ..."
                     class="w-full bg-[#0a0512] border border-slate-700 focus:border-[rgb(var(--c-primary))] text-white rounded-full py-3 px-6 pr-14 outline-none transition-all placeholder:text-slate-600 disabled:opacity-50 disabled:cursor-not-allowed shadow-inner"
@@ -452,7 +532,9 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/auth.js"></script>
+    <script src="js/mobile-chat-viewport.js"></script>
     <script src="js/app.js"></script>
+    <script src="js/reading-quota.js"></script>
     <script>
         lucide.createIcons();
         if (window.marked) { marked.setOptions({ breaks: true, gfm: true }); }
@@ -471,6 +553,8 @@
         };
         let selectedCardsData = [];
         let availableDeck = [];
+        let isSelectingCard = false;
+        let previewCardElement = null;
         const tarotHistoryCache = new Map();
         let currentTarotSessionId = null;
         let hasShownTarotSetupWarning = false;
@@ -602,6 +686,8 @@
             currentTarotSessionId = null;
             selectedCardsData = [];
             availableDeck = [];
+            isSelectingCard = false;
+            previewCardElement = null;
             userData = {
                 categoryKey: '',
                 categoryName: '',
@@ -852,9 +938,13 @@
 
         async function requestTarotReading(question, cards, mode = 'TAROT_READING') {
             const { profile } = await getUserContext();
+            const { data: { session } } = await supabaseClient.auth.getSession();
             const res = await fetch('/api/v1/tarot-reading', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {})
+                },
                 body: JSON.stringify({
                     name: profile.nickname || profile.full_name || 'ผู้ใช้',
                     full_name: profile.full_name || '',
@@ -876,8 +966,21 @@
                 ? await res.json()
                 : { detail: await res.text() };
 
-            if (!res.ok) throw new Error(data.detail || `API error ${res.status}`);
+            if (!res.ok) {
+                const error = new Error(data.detail || `API error ${res.status}`);
+                error.status = res.status;
+                throw error;
+            }
             return data;
+        }
+
+        function getReadingErrorMessage(err, fallback) {
+            const message = err?.message || '';
+            if (err?.status === 401 || message.includes('sign in') || message.includes('login session')) {
+                return 'กรุณาเข้าสู่ระบบก่อนเริ่มดูดวงนะคะ';
+            }
+            if (err?.status === 429) return message;
+            return fallback;
         }
 
         function buildCardsSummaryHTML(cards) {
@@ -1218,7 +1321,7 @@
                     userInput.disabled = false;
                     sendBtn.disabled = false;
                     userInput.focus();
-                    appendAIMessage('ขออภัยค่ะ ระบบอ่านไพ่กำลังมีปัญหา กรุณาลองใหม่อีกครั้ง');
+                    appendAIMessage(getReadingErrorMessage(err, 'ขออภัยค่ะ ระบบอ่านไพ่กำลังมีปัญหา กรุณาลองใหม่อีกครั้ง'));
                     console.error(err);
                 }
             }
@@ -1248,6 +1351,8 @@
                 showTyping(false);
                 chatState = 'AWAITING_CARD_SELECTION';
                 selectedCardsData = [];
+                isSelectingCard = false;
+                previewCardElement = null;
 
                 let customUI = '';
 
@@ -1282,7 +1387,7 @@
                     }
 
                     customUI = `
-                        <div class="mt-4 mb-2 p-4 bg-black/40 rounded-2xl border border-purple-500/20 shadow-inner overflow-visible">
+                        <div class="tarot-wheel-shell mt-4 mb-2 p-4 bg-black/40 rounded-2xl border border-purple-500/20 shadow-inner overflow-visible">
                             
                             <div class="flex justify-center gap-3 md:gap-6 mb-8" id="tarot-slots">
                                 ${slotsHtml}
@@ -1291,7 +1396,7 @@
                             <hr class="border-purple-500/30 mb-8">
                             
                             <!-- พื้นที่วงล้อไพ่ 360 องศา -->
-                            <div class="relative w-[320px] h-[320px] md:w-[580px] md:h-[580px] mx-auto flex items-center justify-center my-6 transition-opacity duration-500" id="deck-container">
+                            <div class="tarot-wheel-deck relative w-[320px] h-[320px] md:w-[580px] md:h-[580px] mx-auto flex items-center justify-center my-6 transition-opacity duration-500" id="deck-container">
                                 <!-- วงล้อจะถูกสร้างด้วย JS -->
                             </div>
                         </div>
@@ -1356,12 +1461,14 @@
 
         window.restoreDeckCardLayer = function(element) {
             if (!element) return;
+            if (element.classList.contains('is-preview')) return;
             element.style.zIndex = element.dataset.zIndex || '10';
         };
 
         window.renderWheelSpread = function(animateFromCenter = false) {
             const container = document.getElementById('deck-container');
             if (!container) return;
+            previewCardElement = null;
             
             let html = '';
             let validCards = [];
@@ -1392,7 +1499,7 @@
 
             // สร้างปุ่มควบคุมตรงกลางวงล้อ
             const centerControls = `
-                <div class="absolute z-20 text-center flex flex-col items-center justify-center w-[160px] md:w-[200px] pointer-events-auto bg-[#0a0512]/80 backdrop-blur-md p-4 rounded-full border border-purple-500/30 shadow-[0_0_20px_rgba(168,85,247,0.2)] aspect-square">
+                <div class="tarot-center-controls absolute z-20 text-center flex flex-col items-center justify-center w-[160px] md:w-[200px] pointer-events-auto bg-[#0a0512]/80 backdrop-blur-md p-4 rounded-full border border-purple-500/30 shadow-[0_0_20px_rgba(168,85,247,0.2)] aspect-square">
                     <p class="text-[11px] md:text-[13px] text-slate-200 mb-2 leading-relaxed" id="selection-status-inner">คลิกเลือกไพ่ ${isThree ? '3' : '1'} ใบ <br>แล้วคลิก 'ทำนาย'</p>
                     <div id="wheel-actions" class="flex justify-center gap-3 text-blue-400 mb-3 text-[13px] md:text-[15px] underline underline-offset-4 font-medium">
                         <button onclick="window.shuffleWheelAction()" class="hover:text-blue-300 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">สับไพ่</button>
@@ -1416,6 +1523,8 @@
         window.shuffleWheelAction = function() {
             const container = document.getElementById('deck-container');
             if(!container) return;
+            if (container.dataset.busy === 'true') return;
+            container.dataset.busy = 'true';
             const cards = container.querySelectorAll('.deck-card-circle');
             
             const actionBtns = document.querySelectorAll('#wheel-actions button');
@@ -1438,12 +1547,15 @@
                 availableDeck = shuffleArray(availableDeck);
                 window.renderWheelSpread(true);
                 actionBtns.forEach(b => b.disabled = false);
+                container.dataset.busy = 'false';
             }, 1050);
         };
 
         window.cutWheelAction = function() {
             const container = document.getElementById('deck-container');
             if(!container) return;
+            if (container.dataset.busy === 'true') return;
+            container.dataset.busy = 'true';
             const cards = container.querySelectorAll('.deck-card-circle');
             
             const actionBtns = document.querySelectorAll('#wheel-actions button');
@@ -1470,6 +1582,7 @@
                 availableDeck = bottomHalf.concat(topHalf);
                 window.renderWheelSpread(true);
                 actionBtns.forEach(b => b.disabled = false);
+                container.dataset.busy = 'false';
             }, 1050);
         };
 
@@ -1479,6 +1592,7 @@
         window.renderFanSpread = function(animateFromCenter = false) {
             const container = document.getElementById('deck-container');
             if (!container) return;
+            previewCardElement = null;
             
             let html = '';
             let validCards = [];
@@ -1488,7 +1602,7 @@
             }
             
             const total = validCards.length;
-            const maxAngle = window.innerWidth < 768 ? 50 : 55; 
+            const maxAngle = window.innerWidth < 768 ? 38 : 55;
             
             validCards.forEach((originalIndex, idx) => {
                 const angle = -maxAngle + ((maxAngle * 2) / (total - 1 || 1)) * idx;
@@ -1519,6 +1633,8 @@
         window.shuffleFanAction = function() {
             const container = document.getElementById('deck-container');
             if(!container) return;
+            if (container.dataset.busy === 'true') return;
+            container.dataset.busy = 'true';
             const cards = container.querySelectorAll('.deck-card-fan');
             
             const actionBtns = document.querySelectorAll('#fan-actions button');
@@ -1541,12 +1657,15 @@
                 availableDeck = shuffleArray(availableDeck);
                 window.renderFanSpread(true); 
                 actionBtns.forEach(b => b.disabled = false);
+                container.dataset.busy = 'false';
             }, 1050);
         };
 
         window.cutFanAction = function() {
             const container = document.getElementById('deck-container');
             if(!container) return;
+            if (container.dataset.busy === 'true') return;
+            container.dataset.busy = 'true';
             const cards = container.querySelectorAll('.deck-card-fan');
             
             const actionBtns = document.querySelectorAll('#fan-actions button');
@@ -1573,6 +1692,7 @@
                 availableDeck = bottomHalf.concat(topHalf);
                 window.renderFanSpread(true);
                 actionBtns.forEach(b => b.disabled = false);
+                container.dataset.busy = 'false';
             }, 1050);
         };
 
@@ -1608,19 +1728,44 @@
         // ==========================================
         window.selectFromDeck = function(element) {
             if(chatState !== 'AWAITING_CARD_SELECTION') return;
+            if (isSelectingCard || element?.dataset.selected === 'true') return;
 
             const isWheel = userData.spreadType.startsWith('wheel');
             const reqCards = userData.spreadType === 'wheel3' ? 3 : 1;
             
             if(selectedCardsData.length >= reqCards) return;
 
+            const deckContainer = element.closest('#deck-container');
+            if (deckContainer?.dataset.busy === 'true') return;
+
             const cardIndex = parseInt(element.getAttribute('data-index'));
             const selectedCard = availableDeck[cardIndex];
             if (!selectedCard) return;
 
+            const isTouchSelection = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+            if (isTouchSelection && previewCardElement !== element) {
+                if (previewCardElement) {
+                    previewCardElement.classList.remove('is-preview');
+                    window.restoreDeckCardLayer(previewCardElement);
+                }
+                previewCardElement = element;
+                element.classList.add('is-preview');
+                window.bringDeckCardToFront(element);
+
+                const msgBox = element.closest('.bg-\\[\\#1a0f2e\\]\\/90');
+                const statusId = isWheel ? '#selection-status-inner' : '#selection-status';
+                const statusEl = msgBox?.querySelector(statusId);
+                if (statusEl) statusEl.innerHTML = `แตะไพ่ใบเดิมอีกครั้ง<br>เพื่อเลือกใบนี้`;
+                return;
+            }
+
+            isSelectingCard = true;
+            element.dataset.selected = 'true';
+            if (previewCardElement === element) previewCardElement = null;
+
             // ทำให้ไพ่ในกองหายไป
-            element.style.opacity = '0';
-            element.style.pointerEvents = 'none';
+            element.classList.remove('is-preview');
+            element.classList.add('is-picked');
             availableDeck[cardIndex] = null; 
             
             selectedCardsData.push(selectedCard);
@@ -1673,6 +1818,7 @@
 
             lucide.createIcons();
             setTimeout(scrollToBottom, 50);
+            isSelectingCard = false;
         };
 
         // 5. ส่งให้ AI ทำนาย
@@ -1714,7 +1860,7 @@
                 sendBtn.disabled = false;
                 userInput.placeholder = "ลองถามใหม่อีกครั้งได้เลยค่ะ...";
                 userInput.focus();
-                appendAIMessage("ขออภัยค่ะ ระบบอ่านไพ่กำลังมีปัญหา กรุณาลองใหม่อีกครั้ง");
+                appendAIMessage(getReadingErrorMessage(err, "ขออภัยค่ะ ระบบอ่านไพ่กำลังมีปัญหา กรุณาลองใหม่อีกครั้ง"));
                 console.error(err);
             }
         }
