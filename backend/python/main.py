@@ -833,7 +833,7 @@ async def get_horoscope(req: ChatRequest):
         }
     except Exception as e:
         error_message = str(e)
-        print(f"Error: {error_message}")
+        logger.exception("Horoscope request failed")
 
         if "429" in error_message or "quota" in error_message.lower():
             raise HTTPException(
@@ -841,7 +841,7 @@ async def get_horoscope(req: ChatRequest):
                 detail="Gemini API quota exceeded. Please wait and try again later, or check the Gemini API plan and billing settings."
             )
 
-        raise HTTPException(status_code=500, detail=error_message)
+        raise HTTPException(status_code=500, detail="Unable to process the reading. Please try again later.") from e
 
 @app.post("/api/v1/numerology")
 async def get_numerology(req: NumerologyRequest):
@@ -887,7 +887,7 @@ async def get_numerology(req: NumerologyRequest):
         raise
     except Exception as e:
         error_message = str(e)
-        print(f"Numerology error: {error_message}")
+        logger.exception("Numerology request failed")
 
         if "429" in error_message or "quota" in error_message.lower():
             raise HTTPException(
@@ -895,7 +895,7 @@ async def get_numerology(req: NumerologyRequest):
                 detail="Gemini API quota exceeded. Please wait and try again later, or check the Gemini API plan and billing settings."
             )
 
-        raise HTTPException(status_code=500, detail=error_message)
+        raise HTTPException(status_code=500, detail="Unable to process the reading. Please try again later.") from e
 
 @app.post("/api/v1/lucky-color")
 async def get_lucky_color(req: ColorRequest):
@@ -948,7 +948,7 @@ async def get_lucky_color(req: ColorRequest):
         }
     except Exception as e:
         error_message = str(e)
-        print(f"Lucky color error: {error_message}")
+        logger.exception("Lucky color request failed")
 
         if "429" in error_message or "quota" in error_message.lower():
             raise HTTPException(
@@ -956,7 +956,7 @@ async def get_lucky_color(req: ColorRequest):
                 detail="Gemini API quota exceeded. Please wait and try again later, or check the Gemini API plan and billing settings."
             )
 
-        raise HTTPException(status_code=500, detail=error_message)
+        raise HTTPException(status_code=500, detail="Unable to process the reading. Please try again later.") from e
 
 @app.post("/api/v1/thai-astrology")
 async def get_thai_astrology(req: ThaiAstrologyRequest):
@@ -1025,7 +1025,7 @@ async def get_thai_astrology(req: ThaiAstrologyRequest):
         }
     except Exception as e:
         error_message = str(e)
-        print(f"Thai astrology error: {error_message}")
+        logger.exception("Thai astrology request failed")
 
         if "429" in error_message or "quota" in error_message.lower():
             raise HTTPException(
@@ -1033,7 +1033,7 @@ async def get_thai_astrology(req: ThaiAstrologyRequest):
                 detail="Gemini API quota exceeded. Please wait and try again later, or check the Gemini API plan and billing settings."
             )
 
-        raise HTTPException(status_code=500, detail=error_message)
+        raise HTTPException(status_code=500, detail="Unable to process the reading. Please try again later.") from e
 
 @app.post("/api/v1/tarot-reading")
 async def get_tarot_reading(req: TarotRequest):
@@ -1080,7 +1080,7 @@ async def get_tarot_reading(req: TarotRequest):
         }
     except Exception as e:
         error_message = str(e)
-        print(f"Tarot reading error: {error_message}")
+        logger.exception("Tarot reading request failed")
 
         if "429" in error_message or "quota" in error_message.lower():
             raise HTTPException(
@@ -1088,7 +1088,7 @@ async def get_tarot_reading(req: TarotRequest):
                 detail="Gemini API quota exceeded. Please wait and try again later, or check the Gemini API plan and billing settings."
             )
 
-        raise HTTPException(status_code=500, detail=error_message)
+        raise HTTPException(status_code=500, detail="Unable to process the reading. Please try again later.") from e
 
 if __name__ == "__main__":
     import uvicorn
