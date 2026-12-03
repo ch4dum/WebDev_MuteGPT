@@ -1,3 +1,5 @@
+const { randomUUID } = require("node:crypto");
+
 const READING_ENDPOINTS = [
   "/api/v1/horoscope",
   "/api/v1/numerology",
@@ -80,7 +82,7 @@ function registerGatewayRoutes(app, {
     return parseContentRangeCount(res.headers.get("content-range"));
   }
 
-  async function reserveReading(accessToken, pathname) {
+  async function reserveReading(accessToken, pathname, releaseToken) {
     const res = await fetch(`${supabaseUrl}/rest/v1/rpc/reserve_reading_usage`, {
       method: "POST",
       headers: {
@@ -91,6 +93,7 @@ function registerGatewayRoutes(app, {
       body: JSON.stringify({
         p_endpoint: pathname,
         p_daily_limit: dailyReadingLimit,
+        p_release_token: releaseToken,
       }),
     });
 
@@ -101,10 +104,38 @@ function registerGatewayRoutes(app, {
     }
 
     const reservation = rows[0];
-    if (typeof reservation?.allowed !== "boolean" || !Number.isInteger(reservation.used) || reservation.used < 0) {
+    if (
+      typeof reservation?.allowed !== "boolean"
+      || !Number.isInteger(reservation.used)
+      || reservation.used < 0
+      || (reservation.allowed && typeof reservation.reservation_id !== "string")
+    ) {
       throw new Error("Reading reservation returned an invalid result");
     }
     return reservation;
+  }
+
+  async function releaseReading({ accessToken, reservationId, releaseToken }) {
+    try {
+      const res = await fetch(`${supabaseUrl}/rest/v1/rpc/release_reading_usage`, {
+        method: "POST",
+        headers: {
+          apikey: supabaseAnonKey,
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          p_reservation_id: reservationId,
+          p_release_token: releaseToken,
+        }),
+        signal: AbortSignal.timeout(3_000),
+      });
+      if (!res.ok || await res.json() !== true) {
+        console.warn("Reading quota refund was not confirmed", res.status);
+      }
+    } catch (error) {
+      console.error("Reading quota refund failed:", error);
+    }
   }
 
   async function enforceReadingLimit(req, pathname) {
@@ -130,7 +161,8 @@ function registerGatewayRoutes(app, {
     }
 
     try {
-      const { allowed, used } = await reserveReading(accessToken, pathname);
+      const releaseToken = randomUUID();
+      const { allowed, used, reservation_id: reservationId } = await reserveReading(accessToken, pathname, releaseToken);
       if (!allowed) {
         return {
           ok: false,
@@ -143,6 +175,7 @@ function registerGatewayRoutes(app, {
           },
         };
       }
+      return { ok: true, reservation: { accessToken, reservationId, releaseToken } };
     } catch (error) {
       console.error("Reading usage limit error:", error);
       return {
@@ -154,8 +187,6 @@ function registerGatewayRoutes(app, {
         },
       };
     }
-
-    return { ok: true };
   }
 
   async function getReadingUsageStatus(req) {
@@ -210,11 +241,14 @@ function registerGatewayRoutes(app, {
     return async (req, res) => {
       if (!pythonApiUrl) return missingPythonApiUrl(res);
 
+      let reservation;
+      let upstreamStatus;
       try {
         const limitResult = await enforceReadingLimit(req, pathname);
         if (!limitResult.ok) {
           return res.status(limitResult.status).json(limitResult.payload);
         }
+        reservation = limitResult.reservation;
 
         const headers = { "Content-Type": "application/json" };
         if (sharedSecret) {
@@ -225,18 +259,28 @@ function registerGatewayRoutes(app, {
           method: "POST",
           headers,
           body: JSON.stringify(req.body),
+          signal: AbortSignal.timeout(45_000),
         });
+        upstreamStatus = upstream.status;
 
         const payload = await upstream.text();
+        if (reservation && upstreamStatus >= 500) {
+          await releaseReading(reservation);
+          reservation = null;
+        }
         res
           .status(upstream.status)
           .type(upstream.headers.get("content-type") || "application/json")
           .send(payload);
       } catch (error) {
         console.error(getProxyErrorLabel(pathname), error);
-        res.status(502).json({
+        const timedOut = error?.name === "TimeoutError";
+        if (reservation && (timedOut || upstreamStatus >= 500)) {
+          await releaseReading(reservation);
+        }
+        res.status(timedOut ? 504 : 502).json({
           status: "error",
-          detail: "Unable to connect to Python API",
+          detail: timedOut ? "The reading service did not respond in time." : "Unable to connect to Python API",
         });
       }
     };
