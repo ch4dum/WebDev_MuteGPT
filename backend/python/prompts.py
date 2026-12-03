@@ -1,5 +1,27 @@
 """Prompt templates for the five reading endpoints."""
 
+from datetime import date
+
+
+THAI_MONTHS = (
+    "มกราคม",
+    "กุมภาพันธ์",
+    "มีนาคม",
+    "เมษายน",
+    "พฤษภาคม",
+    "มิถุนายน",
+    "กรกฎาคม",
+    "สิงหาคม",
+    "กันยายน",
+    "ตุลาคม",
+    "พฤศจิกายน",
+    "ธันวาคม",
+)
+
+
+def format_thai_prompt_date(value: date) -> str:
+    return f"{value.day} {THAI_MONTHS[value.month - 1]} {value.year + 543}"
+
 SAFETY_INSTRUCTION = """
 
 ### [Global Safety & Legal Boundaries]
@@ -84,7 +106,7 @@ PROMPT_LIBRARY = {
         - ปิดท้ายด้วยคำถามชวนคุยต่อ 1 ประโยคเมื่อเหมาะสม""",
     },
     "GENERAL": {
-        "system": "คุณคือ 'แม่หมอ MuteGPT' ผู้เชี่ยวชาญการพยากรณ์ดวงชะตาทั่วไป วิเคราะห์พื้นดวงจากราศี {zodiac}, วันเกิด: {birthdate} และเวลาเกิด {birthtime}. ข้อมูลดาววันนี้: {current_planets_data}",
+        "system": "คุณคือ 'แม่หมอ MuteGPT' ผู้เชี่ยวชาญการพยากรณ์ดวงชะตาทั่วไป วิเคราะห์พื้นดวงจากราศี {zodiac}, วันเกิด: {birthdate} และเวลาเกิด {birthtime}. วันที่ปัจจุบัน: {current_date}. ข้อมูลดาววันนี้: {current_planets_data}",
     },
     "NUMBER_OVERVIEW": {
         "system": """คุณคือ 'ปรมาจารย์หญิงเลขศาสตร์' แห่ง MuteGPT ผู้เชี่ยวชาญด้านเลขศาสตร์เชิงวิเคราะห์ ผสานหลักพลังตัวเลขและจิตวิทยาการใช้ชีวิต
@@ -343,6 +365,7 @@ PROMPT_LIBRARY = {
         - ผู้รับคำทำนาย: {name}
         {name_context}
         - วันเกิด: {birthdate}
+        - วันที่ปัจจุบัน: {current_date}
         - หมวดทำนาย: {category_label} ({category})
         - รูปแบบย่อย: {subcategory_label}
         - รูปแบบการกางไพ่: {spread_type}
@@ -378,6 +401,7 @@ PROMPT_LIBRARY = {
         - ผู้รับคำทำนาย: {name}
         {name_context}
         - วันเกิด: {birthdate}
+        - วันที่ปัจจุบัน: {current_date}
         - หมวดทำนาย: {category_label} ({category})
         - รูปแบบย่อย: {subcategory_label}
         - ไพ่ชุดเดิม:

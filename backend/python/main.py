@@ -15,10 +15,10 @@ from pydantic import BaseModel, Field
 
 if __package__:
     from . import config
-    from .prompts import PROMPT_LIBRARY, SAFETY_INSTRUCTION
+    from .prompts import PROMPT_LIBRARY, SAFETY_INSTRUCTION, format_thai_prompt_date
 else:
     import config
-    from prompts import PROMPT_LIBRARY, SAFETY_INSTRUCTION
+    from prompts import PROMPT_LIBRARY, SAFETY_INSTRUCTION, format_thai_prompt_date
 
 
 logger = logging.getLogger(__name__)
@@ -440,7 +440,7 @@ async def get_horoscope(req: ChatRequest) -> dict[str, object]:
         
         # ข้อมูลวันเวลาปัจจุบัน
         now = datetime.now(config.THAILAND_TIMEZONE)
-        current_date_str = now.strftime("%d %B %Y")
+        current_date_str = format_thai_prompt_date(now.date())
         
         # คำนวณตำแหน่งดาวจรทั่วไปสำหรับหมวดดูดวงหลัก
         current_planets_data = get_current_transits()
@@ -484,7 +484,7 @@ async def get_numerology(req: NumerologyRequest) -> dict[str, object]:
             raise HTTPException(status_code=400, detail="Please provide at least one digit for numerology analysis.")
 
         now = datetime.now(config.THAILAND_TIMEZONE)
-        current_date_str = now.strftime("%d %B %Y")
+        current_date_str = format_thai_prompt_date(now.date())
         steps_text = " -> ".join(str(step) for step in root_data["steps"])
 
         prompt_key = "NUMBER_OVERVIEW" if req.mode == "NUMBER_OVERVIEW" else "NUMEROLOGY"
@@ -530,7 +530,7 @@ async def get_lucky_color(req: ColorRequest) -> dict[str, object]:
         zodiac = get_thai_zodiac(req.birthdate) if req.birthdate else "ไม่ระบุ"
 
         now = datetime.now(config.THAILAND_TIMEZONE)
-        current_date_str = now.strftime("%d %B %Y")
+        current_date_str = format_thai_prompt_date(now.date())
 
         prompt_key = "COLOR_OVERVIEW" if req.mode == "COLOR_OVERVIEW" else "LUCKY_COLOR"
         system_instruction = PROMPT_LIBRARY[prompt_key]["system"].format(
@@ -583,6 +583,11 @@ async def get_thai_astrology(req: ThaiAstrologyRequest) -> dict[str, object]:
         zodiac = get_thai_zodiac(req.birthdate)
         now = datetime.now(config.THAILAND_TIMEZONE)
         current_date_str = req.current_date or now.strftime("%Y-%m-%d")
+        try:
+            transit_date = datetime.strptime(current_date_str.replace("/", "-"), "%Y-%m-%d").date()
+            prompt_date = format_thai_prompt_date(transit_date)
+        except ValueError:
+            prompt_date = "ไม่ระบุ"
         current_time_str = req.current_time or now.strftime("%H:%M")
         natal_chart_context = get_natal_chart_context(req)
         current_planets_data = get_current_transits(
@@ -602,7 +607,7 @@ async def get_thai_astrology(req: ThaiAstrologyRequest) -> dict[str, object]:
             birth_lat=req.birth_lat or "ไม่ระบุ",
             birth_lon=req.birth_lon or "ไม่ระบุ",
             zodiac=zodiac,
-            current_date=current_date_str,
+            current_date=prompt_date,
             current_time=current_time_str,
             current_location=req.current_location,
             current_lat=req.current_lat or "ไม่ระบุ",
@@ -653,10 +658,12 @@ async def get_tarot_reading(req: TarotRequest) -> dict[str, object]:
             for idx, card in enumerate(req.cards)
         ]) or "- ยังไม่มีไพ่ที่เปิด"
         prompt_key = "TAROT_FOLLOWUP" if req.mode == "TAROT_FOLLOWUP" else "TAROT_READING"
+        today = datetime.now(config.THAILAND_TIMEZONE).date()
         system_instruction = PROMPT_LIBRARY[prompt_key]["system"].format(
             name=display_name,
             name_context=name_context,
             birthdate=req.birthdate or "ไม่ระบุ",
+            current_date=format_thai_prompt_date(today),
             category=req.category,
             category_label=req.category_label,
             subcategory_label=req.subcategory_label or "ไม่มี",
