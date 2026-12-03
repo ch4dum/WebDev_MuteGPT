@@ -14,7 +14,7 @@ app.use(express.json());
 
 // Serve static files (HTML, CSS, JS, images)
 const frontendPath = path.join(__dirname, '../../frontend');
-app.use(express.static(frontendPath));
+app.use(express.static(frontendPath, { extensions: ["html"] }));
 
 // Explicitly serve index.html for the root route
 app.get('/', (req, res) => {
