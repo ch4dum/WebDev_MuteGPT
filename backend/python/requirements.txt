@@ -1,8 +1,7 @@
-fastapi
-uvicorn
-pydantic
-python-dotenv
-google-generativeai
-cors
-flatlib
-pyswisseph
+fastapi==0.165.0
+uvicorn==0.55.0
+pydantic==2.14.4
+python-dotenv==1.2.4
+google-generativeai==0.8.6
+flatlib==0.2.3
+pyswisseph==2.8.0.post1
