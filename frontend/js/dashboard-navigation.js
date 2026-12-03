@@ -4,16 +4,24 @@
     const homeLink = navbar.querySelector('.dashboard-nav-link[href="#"]');
     const readingsLink = navbar.querySelector('.dashboard-nav-link[href="#readings"]');
 
-    function updateActiveSection() {
-        const scrollMargin = parseFloat(getComputedStyle(readings).scrollMarginTop) || 0;
-        const headerBottom = navbar.getBoundingClientRect().bottom;
-        const showReadings = readings.getBoundingClientRect().top <= Math.max(scrollMargin, headerBottom) + 1;
+    function setActiveSection(showReadings) {
         const activeLink = showReadings ? readingsLink : homeLink;
         const inactiveLink = showReadings ? homeLink : readingsLink;
         activeLink.setAttribute("aria-current", "location");
         inactiveLink.removeAttribute("aria-current");
     }
 
+    function updateActiveSection() {
+        const page = document.documentElement;
+        const viewportHeight = page.clientHeight;
+        const maxScroll = page.scrollHeight - viewportHeight;
+        const atPageEnd = maxScroll > 0 && window.scrollY >= maxScroll - 1;
+        const readingsInUpperHalf = readings.getBoundingClientRect().top <= viewportHeight / 2;
+        setActiveSection(readingsInUpperHalf || atPageEnd);
+    }
+
+    homeLink.addEventListener("click", () => setActiveSection(false));
+    readingsLink.addEventListener("click", () => setActiveSection(true));
     window.addEventListener("scroll", updateActiveSection, { passive: true });
     window.addEventListener("resize", updateActiveSection);
     window.addEventListener("hashchange", updateActiveSection);
