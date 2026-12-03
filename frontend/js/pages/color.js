@@ -251,6 +251,7 @@
             if (err?.status === 401 || message.includes("sign in") || message.includes("login session")) {
                 return "กรุณาเข้าสู่ระบบก่อนเริ่มดูดวงนะครับ/ค่ะ";
             }
+            if (err?.status === 503) return READING_BUSY_MESSAGE;
             if (err?.status === 429) {
                 return message;
             }

@@ -473,6 +473,9 @@ def get_thai_zodiac(date_str: str) -> str:
 
 def reading_http_error(reading: str, error: Exception) -> HTTPException:
     logger.exception("%s request failed", reading)
+    if isinstance(error, errors.APIError) and error.code == 503:
+        return HTTPException(status_code=503, detail="The reading service is temporarily unavailable.")
+
     if isinstance(error, errors.APIError) and error.code == 429:
         return HTTPException(
             status_code=429,

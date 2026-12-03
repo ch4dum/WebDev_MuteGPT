@@ -21,7 +21,7 @@ class GeminiReadingTest(unittest.TestCase):
             ((500,), 500),
             ((503, 200), 200),
             ((503, 429), 429),
-            ((503, 503), 500),
+            ((503, 503), 503),
             ((None,), 500),
         )
         for provider_codes, expected_code in cases:
@@ -77,6 +77,8 @@ class GeminiReadingTest(unittest.TestCase):
                 self.assertEqual(response.status_code, expected_code)
                 if expected_code == 200:
                     self.assertEqual(response.json()["prediction"], "Test reading")
+                if expected_code == 503:
+                    self.assertEqual(response.json(), {"detail": "The reading service is temporarily unavailable."})
 
 
 if __name__ == "__main__":

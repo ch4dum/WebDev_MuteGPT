@@ -1,3 +1,5 @@
+const READING_BUSY_MESSAGE = "ตอนนี้ AI มีผู้ใช้งานมาก ลองใหม่อีกครั้งในอีกสักครู่";
+
 function createReadingChatControls(chatMessages, typingIndicator) {
     function scrollToBottom() {
         setTimeout(() => {
